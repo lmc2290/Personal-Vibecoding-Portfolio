@@ -1,0 +1,3084 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Birthday Wish · 跨端 3D 体验</title><style>body{margin:3% auto;width:92%;max-width:1060px;color:#173534;background:#f6f6f1;font:16px/1.7 "Microsoft YaHei",sans-serif}details{margin:6px 0;background:white;padding:10px 18px;border-radius:9px}summary{cursor:pointer;overflow-wrap:anywhere}a{color:teal}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 Consolas,monospace}input{padding:10px;width:90%;max-width:440px}</style><a href="../index.html">← 全部作品</a><h1>Birthday Wish · 跨端 3D 体验</h1><p>OpenGL/Scene 包含建模、动画与相机源码。Unity 目录包含 Cardboard、AR Foundation、Vuforia 的交互和构建脚本，重建移动端还需原场景、模型、SDK 和授权。</p><input placeholder="按文件名查找 · 26 个文件" oninput="document.querySelectorAll(&quot;details&quot;).forEach(d=>d.hidden=!d.firstChild.textContent.toLowerCase().includes(this.value.toLowerCase()))"><details><summary>OpenGL/build.cmd</summary><a href="OpenGL/build.cmd" download>保存源文件</a><pre>@echo off
+cd /d &quot;%~dp0&quot;
+cl /nologo /EHsc /std:c++17 /utf-8 /O2 *.cpp Scene\*.cpp /Fe:Birthday.exe /link opengl32.lib glu32.lib glut32.lib
+</pre></details><details><summary>OpenGL/Scene/Animation.cpp</summary><a href="OpenGL/Scene/Animation.cpp" download>保存源文件</a><pre>#include &quot;Animation.h&quot;
+#include &lt;algorithm&gt;
+#include &lt;cmath&gt;
+
+namespace birthday {
+
+    namespace {
+
+        float flameAt(float t, const CandleState&amp; c)
+        {
+            float blend =
+                std::clamp((t - c.changedAt) / .25f, 0.f, 1.f);
+
+            return c.sizeAtChange +
+                ((c.lit ? 1.f : 0.f) - c.sizeAtChange) * blend;
+        }
+
+    }
+
+    Animation poseAt(float seconds, const CandleState&amp; candle)
+    {
+        // Gentle wishing motion.
+        float wish =
+            .5f - .5f * std::cos(seconds * .88f);
+
+        // Subtle breathing.
+        float breath =
+            std::sin(seconds * 1.75f);
+
+        // Reduced head movement.
+        float headNod =
+            3.0f * wish;
+
+        // Reduced wrist movement.
+        float wristLift =
+            -2.5f * wish + .24f * breath;
+
+        // Keep the original candle animation.
+        float flameSize =
+            flameAt(seconds, candle);
+
+        float secondsSinceBlow =
+            candle.lit ? -1.f : seconds - candle.changedAt;
+
+        return {
+            seconds,
+            headNod,
+            wristLift,
+            flameSize,
+            secondsSinceBlow
+        };
+    }
+
+    void toggleCandle(CandleState&amp; candle, float seconds)
+    {
+        candle.sizeAtChange =
+            flameAt(seconds, candle);
+
+        candle.changedAt = seconds;
+        candle.lit = !candle.lit;
+    }
+
+}</pre></details><details><summary>OpenGL/Scene/Animation.h</summary><a href="OpenGL/Scene/Animation.h" download>保存源文件</a><pre>#pragma once
+namespace birthday {
+struct CandleState {
+    bool lit = true;
+    float changedAt = 0;
+    float sizeAtChange = 1;
+};
+struct Animation {
+    float seconds, headNod, wristLift, flameSize, secondsSinceBlow;
+};
+Animation poseAt(float seconds,const CandleState&amp; candle);
+void toggleCandle(CandleState&amp; candle,float seconds);
+}
+</pre></details><details><summary>OpenGL/Scene/Cake.cpp</summary><a href="OpenGL/Scene/Cake.cpp" download>保存源文件</a><pre>#include &quot;Geometry.h&quot;
+#include &quot;Lettering.h&quot;
+#include &quot;Scene.h&quot;
+#include &lt;algorithm&gt;
+#include &lt;cmath&gt;
+#include &lt;initializer_list&gt;
+
+namespace birthday {
+namespace {
+using namespace art;
+constexpr float cakeX = -.17f, cakeZ = 1.92f;
+constexpr float base = tableTop+.096f, top = base+.83f;
+constexpr Point wick{.93f,top+.52f,-.18f};
+GLuint cakeList;
+
+void icing()
+{
+    cylinderY({0,base,0},1.18f,top-base,0xf0dcab,72);
+    cylinderY({0,top-.025f,0},1.19f,.035f,0xffefca,72);
+    // Cream flows over the edge in irregular lobes.
+    color(0xf9e8bf);
+    glBegin(GL_QUAD_STRIP);
+    for (int i = 0; i &lt;= 216; ++i) {
+        float a = 2*pi*i/216, x = std::sin(a), z = std::cos(a);
+        float lobe = .5f+.5f*std::cos(15*a+.85f*std::sin(3*a));
+        float drip = .14f + (.08f+.15f*(.5f+.5f*std::cos(7*a)))*lobe*lobe;
+        glNormal3f(x,0,z);
+        glVertex3f(x*1.188f,top,z*1.188f);
+        glVertex3f(x*1.188f,top-drip,z*1.188f);
+    }
+    glEnd();
+    for (int i = 0; i &lt; 65; ++i) {
+        float a=2*pi*i/65;
+        ellipsoid({1.167f*std::sin(a),base+.035f,1.167f*std::cos(a)},.062f,.041f,.056f,0xffedc8,8);
+    }
+}
+
+void foldingFan()
+{
+    glPushMatrix();
+    glTranslatef(.29f,top+.045f,-.43f);
+    glRotatef(-10,1,0,0);
+    constexpr int folds = 30;
+    for (int i = 0; i &lt; folds; ++i) {
+        float a = radians(5 + 170.f*i/folds), b = radians(5+170.f*(i+1)/folds);
+        float za = i%2 ? -.047f : .047f, zb = -za;
+        float ax = .77f*std::cos(a), ay = .70f*std::sin(a);
+        float bx = .77f*std::cos(b), by = .70f*std::sin(b);
+        color(i%2 ? 0xc08232 : 0xf3bf60);
+        glNormal3f((i%2 ? -.44f : .44f)*std::sin(a),.13f,1);
+        glBegin(GL_TRIANGLES);
+        glVertex3f(0,0,0); glVertex3f(ax,ay,za); glVertex3f(bx,by,zb);
+        glEnd();
+        tube({ax,ay,za},{bx,by,zb},.005f,0xffcf79,5);
+        if (i%2==0) tube({0,.004f,.004f},{ax,ay,za+.003f},.005f,0xffce77,5);
+    }
+    glPopMatrix();
+}
+
+enum class Tile { Bamboo, SixDots, OneDot, RedDragon, East, Nine, Border, South };
+
+void pip(float x,float y,float z,float r,Color ink)
+{
+    discXY({x,y,z},r,r,ink,16);
+    discXY({x,y,z+.001f},r*.65f,r*.65f,0xf3dcb6,14);
+    discXY({x,y,z+.002f},r*.40f,r*.40f,ink,12);
+}
+
+void tileFace(Tile pattern)
+{
+    constexpr float z=.062f;
+    constexpr Color green=0x28594b, red=0xbb3837, black=0x363733;
+    switch (pattern) {
+    case Tile::Bamboo:
+        for (int col = -1; col &lt;= 1; ++col)
+            for (int row = 0; row &lt; 2; ++row) {
+                float x=col*.055f, y=.099f+row*.126f;
+                Color ink=col==0 ? red : green;
+                box(x,y,z,.017f,.096f,.004f,ink);
+                box(x,y+.022f,z+.003f,.024f,.011f,.003f,ink);
+            }
+        break;
+    case Tile::SixDots:
+        for (int row=0; row&lt;3; ++row)
+            for (int col=0; col&lt;2; ++col)
+                pip((col-.5f)*.082f,.085f+row*.085f,z,.032f,row==1?red:green);
+        break;
+    case Tile::OneDot:
+        pip(0,.166f,z,.085f,green);
+        for (int i=0; i&lt;8; ++i) {
+            float a=2*pi*i/8;
+            discXY({.061f*std::cos(a),.166f+.061f*std::sin(a),z+.003f},.009f,.009f,0xf8e7c7,8);
+        }
+        discXY({0,.166f,z+.004f},.030f,.030f,red);
+        break;
+    case Tile::RedDragon: stamp(L&quot;中&quot;,0,.073f,z,.186f,red); break;
+    case Tile::East: stamp(L&quot;東&quot;,0,.073f,z,.18f,black); break;
+    case Tile::South: stamp(L&quot;南&quot;,0,.073f,z,.18f,green); break;
+    case Tile::Nine:
+        stamp(L&quot;九&quot;,0,.177f,z,.128f,black);
+        stamp(L&quot;萬&quot;,0,.037f,z,.13f,red);
+        break;
+    case Tile::Border:
+        for (int i=0; i&lt;2; ++i) {
+            float x=.077f-i*.017f, low=.045f+i*.017f, high=.28f-i*.017f;
+            tube({-x,low,z},{x,low,z},.004f,green);
+            tube({x,low,z},{x,high,z},.004f,green);
+            tube({x,high,z},{-x,high,z},.004f,green);
+            tube({-x,high,z},{-x,low,z},.004f,green);
+        }
+        break;
+    }
+}
+
+void mahjongTile(float x,float y,float z,float yaw,float lean,float roll,Tile pattern)
+{
+    glPushMatrix();
+    glTranslatef(x,y,z);
+    glRotatef(yaw,0,1,0);
+    glRotatef(lean,1,0,0);
+    glRotatef(roll,0,0,1);
+    box(0,.164f,-.059f,.226f,.316f,.023f,0x829885);
+    box(0,.164f,0,.232f,.326f,.107f,0xeedab7);
+    box(0,.164f,.054f,.221f,.314f,.013f,0xffedcc);
+    tileFace(pattern);
+    glPopMatrix();
+}
+
+void birthdayTopper()
+{
+    constexpr float z=-.39f, x=-.57f;
+    tube({x-.21f,top,z},{x-.21f,top+.57f,z},.010f,0xce963e);
+    tube({x+.20f,top,z},{x+.20f,top+.57f,z},.010f,0xce963e);
+    lettering(&quot;HAPPY&quot;,x,top+.55f,z,.022f,0xffce69,.018f);
+    lettering(&quot;BIRTHDAY&quot;,x,top+.35f,z,.020f,0xefb951,.018f);
+}
+
+void nameOnBoard()
+{
+    glPushMatrix();
+    glTranslatef(0,base-.01f,1.39f);
+    glRotatef(-10,1,0,0);
+    box(0,.208f,0,1.38f,.435f,.092f,0xa37940);
+    box(0,.208f,.047f,1.34f,.405f,.018f,0x233d3c);
+    lettering(&quot;CHU&quot;,0,.047f,.058f,.048f,0xffdb82,.087f);
+    for (float x : {-.593f,.593f})
+        ellipsoid({x,.205f,.061f},.019f,.019f,.012f,0xdbb063,10);
+    glPopMatrix();
+}
+
+void cake()
+{
+    glPushMatrix();
+    glTranslatef(cakeX,0,cakeZ);
+    shadowXZ({.07f,tableTop+.003f,.11f},1.86f,1.63f,.53f);
+    box(0,tableTop+.032f,.12f,2.88f,.060f,2.90f,0xb89468);
+    box(0,tableTop+.074f,.12f,2.91f,.027f,2.93f,0xfff1d8);
+    shadowXZ({0,base-.007f,.03f},1.29f,1.29f,.38f);
+    icing();
+    foldingFan();
+    birthdayTopper();
+    // Two rows of upright tiles, plus loose tiles resting on the cake board.
+    mahjongTile(-.79f,top,-.01f,-14,-10,9,Tile::Nine);
+    mahjongTile(-.50f,top,-.09f,9,-12,-7,Tile::South);
+    mahjongTile(-.16f,top,-.04f,-9,-14,7,Tile::RedDragon);
+    mahjongTile(.17f,top,.02f,5,-9,-4,Tile::East);
+    mahjongTile(.52f,top,-.11f,-5,-16,8,Tile::Nine);
+    mahjongTile(-.83f,top,.52f,-8,-10,-8,Tile::Bamboo);
+    mahjongTile(-.48f,top,.61f,5,-12,5,Tile::RedDragon);
+    mahjongTile(-.18f,top,.70f,-4,-8,-3,Tile::SixDots);
+    mahjongTile(.12f,top,.56f,2,-13,-5,Tile::OneDot);
+    mahjongTile(.41f,top,.61f,-3,-8,-9,Tile::East);
+    mahjongTile(.74f,top,.40f,12,-17,-18,Tile::Border);
+    mahjongTile(-1.13f,base,.63f,-14,-16,11,Tile::South);
+    mahjongTile(.99f,base,.81f,12,-20,-5,Tile::Nine);
+    for (int i=0; i&lt;24; ++i) {
+        float a = 2*pi*i/24+.12f;
+        float r = 1.06f-.04f*(i%3);
+        float pearl = i%3==0 ? .026f : .017f;
+        ellipsoid({r*std::cos(a),top+.020f,r*std::sin(a)},pearl,pearl,pearl,0xd3a54f,8);
+    }
+    glPushAttrib(GL_LIGHTING_BIT);
+    const GLfloat goldSpecular[] = {.80f,.64f,.38f,1};
+    glMaterialfv(GL_FRONT_AND_BACK,GL_SPECULAR,goldSpecular);
+    glMaterialf(GL_FRONT_AND_BACK,GL_SHININESS,35);
+    ellipsoid({.83f,top+.13f,.04f},.13f,.13f,.13f,0xd1a457);
+    ellipsoid({-1.19f,base+.104f,.48f},.111f,.104f,.11f,0xc7984f);
+    glPopAttrib();
+    cylinderY({wick.x,top+.01f,wick.z},.034f,.47f,0xffe9b1,12);
+    Point previous{wick.x+.034f,top+.035f,wick.z};
+    for (int i=1; i&lt;=48; ++i) {
+        float a = i*2*pi/12;
+        Point next{wick.x+.034f*std::cos(a),top+.035f+.009f*i,wick.z+.034f*std::sin(a)};
+        tube(previous,next,.005f,0xd2a34c,6);
+        previous=next;
+    }
+    tube({wick.x,top+.47f,wick.z},wick,.008f,0x4b3b34);
+    nameOnBoard();
+    glPopMatrix();
+}
+
+void flame(float t,float amount)
+{
+    glPushMatrix();
+    glTranslatef(wick.x,wick.y,wick.z);
+    float sway = .018f*std::sin(6.4f*t)+.009f*std::sin(11.7f*t);
+    glScalef(amount,amount*(1+.085f*std::sin(8.2f*t)),amount);
+    haloXY({sway,.078f,-.04f},.18f,.23f,0xff9a32,.52f);
+    glPushAttrib(GL_ENABLE_BIT);
+    glDisable(GL_LIGHTING);
+    constexpr float heights[] = {0,.032f,.077f,.125f,.177f};
+    constexpr float radii[] = {.009f,.037f,.032f,.019f,.001f};
+    constexpr Color colors[] = {0xffad36,0xffbc47,0xffd579,0xffdc80,0xff9443};
+    for (int ring=0; ring&lt;4; ++ring) {
+        glBegin(GL_QUAD_STRIP);
+        for (int i=0; i&lt;=12; ++i) {
+            float a=2*pi*i/12;
+            for (int level=ring; level&lt;=ring+1; ++level) {
+                color(colors[level]);
+                float offset=sway*level*level/9;
+                glVertex3f(offset+radii[level]*std::cos(a),heights[level],radii[level]*std::sin(a));
+            }
+        }
+        glEnd();
+    }
+    ellipsoid({sway*.15f,.044f,.019f},.017f,.039f,.018f,0xfff6ce,10);
+    glPopAttrib();
+    glPopMatrix();
+}
+}
+
+void prepareCake() { cakeList=art::compileModel(cake); }
+void drawCake(float seconds,float flameSize,float secondsSinceBlow)
+{
+    glCallList(cakeList);
+    glPushMatrix();
+    glTranslatef(cakeX,0,cakeZ);
+    if (flameSize&gt;.004f) flame(seconds,flameSize);
+    if (secondsSinceBlow &gt;= 0 &amp;&amp; secondsSinceBlow &lt; 2.4f) {
+        for (int i=0; i&lt;9; ++i) {
+            float age=secondsSinceBlow-.07f*i;
+            if (age&lt;0 || age&gt;1.75f) continue;
+            float size=.023f+.038f*age;
+            float x=wick.x+.045f*std::sin(age*6)+.044f*age;
+            haloXY({x,wick.y+age*.27f,wick.z},size,size*1.42f,0xc6bec0,.25f*(1-age/1.75f));
+        }
+    }
+    glPopMatrix();
+}
+}
+</pre></details><details><summary>OpenGL/Scene/Camera.cpp</summary><a href="OpenGL/Scene/Camera.cpp" download>保存源文件</a><pre>#include &quot;Camera.h&quot;
+#include &quot;Scene.h&quot;
+
+#include &lt;algorithm&gt;
+#include &lt;cmath&gt;
+
+namespace birthday
+{
+
+    // Initial camera position
+    Shot overview()
+    {
+        return {
+            1.0f,
+            referencePitch,
+            17.65f,
+            { 0, -0.02f, 0.24f }
+        };
+    }
+
+    // Automatic camera animation
+    Shot tourShot(float seconds)
+    {
+        struct Key
+        {
+            float time;
+            Shot view;
+        };
+
+        const Shot cake = {
+            -13.0f,
+            23.0f,
+            10.60f,
+            { -0.12f, -0.87f, 2.05f }
+        };
+
+        const Shot portrait = {
+            10.0f,
+            14.0f,
+            9.85f,
+            { 0.20f, 0.74f, 0.14f }
+        };
+
+        const Key track[] =
+        {
+            { 0, overview() },
+            { 3.2f, overview() },
+            { 8.2f, cake },
+            { 10.8f, cake },
+            { 16.0f, portrait },
+            { 19.0f, portrait },
+            { 25.0f, overview() }
+        };
+
+        float t = std::fmod(seconds, 25.0f);
+
+        for (int i = 1; i &lt; 7; ++i)
+        {
+            if (t &gt; track[i].time)
+                continue;
+
+            float u =
+                (t - track[i - 1].time) /
+                (track[i].time - track[i - 1].time);
+
+            // Smooth interpolation
+            u = u * u * (3.0f - 2.0f * u);
+
+            auto mix = [u](float a, float b)
+                {
+                    return a + (b - a) * u;
+                };
+
+            const Shot&amp; a = track[i - 1].view;
+            const Shot&amp; b = track[i].view;
+
+            return
+            {
+                mix(a.yaw, b.yaw),
+                mix(a.pitch, b.pitch),
+                mix(a.distance, b.distance),
+
+                {
+                    mix(a.target.x, b.target.x),
+                    mix(a.target.y, b.target.y),
+                    mix(a.target.z, b.target.z)
+                }
+            };
+        }
+
+        return overview();
+    }
+
+    // Camera projection and position
+    void setCamera(const Shot&amp; shot, int width, int height)
+    {
+        width = std::max(1, width);
+        height = std::max(1, height);
+
+        float aspect =
+            static_cast&lt;float&gt;(width) / height;
+
+        // Perspective projection
+        double halfY =
+            std::tan(art::radians(10.75f)) *
+            0.1 *
+            std::max(1.0f, 0.80f / aspect);
+
+        glViewport(0, 0, width, height);
+
+        glMatrixMode(GL_PROJECTION);
+        glLoadIdentity();
+
+        glFrustum(
+            -halfY * aspect,
+            halfY * aspect,
+            -halfY,
+            halfY,
+            0.1,
+            60.0
+        );
+
+        glMatrixMode(GL_MODELVIEW);
+        glLoadIdentity();
+
+        // Normalize camera angles
+        float yawDegrees =
+            std::remainder(shot.yaw, 360.0f);
+
+        float pitchDegrees =
+            std::clamp(shot.pitch, -80.0f, 80.0f);
+
+        float distance =
+            std::max(0.1f, shot.distance);
+
+        float yaw =
+            art::radians(yawDegrees);
+
+        float pitch =
+            art::radians(pitchDegrees);
+
+        // Calculate camera position
+        float horizontal =
+            distance * std::cos(pitch);
+
+        float cameraX =
+            shot.target.x + horizontal * std::sin(yaw);
+
+        float cameraY =
+            shot.target.y + distance * std::sin(pitch);
+
+        float cameraZ =
+            shot.target.z + horizontal * std::cos(yaw);
+
+        // Look at scene center
+        gluLookAt(
+            cameraX,
+            cameraY,
+            cameraZ,
+
+            shot.target.x,
+            shot.target.y,
+            shot.target.z,
+
+            0.0f,
+            1.0f,
+            0.0f
+        );
+    }
+
+}</pre></details><details><summary>OpenGL/Scene/Camera.h</summary><a href="OpenGL/Scene/Camera.h" download>保存源文件</a><pre>#pragma once
+#include &quot;Geometry.h&quot;
+
+namespace birthday {
+struct Shot { float yaw, pitch, distance; art::Point target; };
+Shot overview();
+Shot tourShot(float seconds);
+void setCamera(const Shot&amp; shot,int width,int height);
+}
+</pre></details><details><summary>OpenGL/Scene/Geometry.cpp</summary><a href="OpenGL/Scene/Geometry.cpp" download>保存源文件</a><pre>#include &quot;Geometry.h&quot;
+#include &lt;cmath&gt;
+
+namespace art {
+float radians(float degrees) { return degrees * pi / 180.f; }
+
+void color(Color ink)
+{
+    glColor3ub(static_cast&lt;GLubyte&gt;(ink &gt;&gt; 16), static_cast&lt;GLubyte&gt;(ink &gt;&gt; 8),
+               static_cast&lt;GLubyte&gt;(ink));
+}
+
+GLuint compileModel(void (*draw)())
+{
+    GLuint id = glGenLists(1);
+    glNewList(id, GL_COMPILE);
+    draw();
+    glEndList();
+    return id;
+}
+
+void box(float x, float y, float z, float w, float h, float d, Color ink)
+{
+    color(ink);
+    glPushMatrix();
+    glTranslatef(x,y,z);
+    glScalef(w,h,d);
+    glutSolidCube(1);
+    glPopMatrix();
+}
+
+void ellipsoid(Point p, float rx, float ry, float rz, Color ink, int facets)
+{
+    color(ink);
+    glPushMatrix();
+    glTranslatef(p.x,p.y,p.z);
+    glScalef(rx,ry,rz);
+    glutSolidSphere(1, facets, facets / 2 + 1);
+    glPopMatrix();
+}
+
+void cylinderY(Point p, float r, float h, Color ink, int facets)
+{
+    color(ink);
+    glBegin(GL_QUAD_STRIP);
+    for (int i = 0; i &lt;= facets; ++i) {
+        float a = 2*pi*i/facets, x = std::cos(a), z = std::sin(a);
+        glNormal3f(x,0,z);
+        glVertex3f(p.x+r*x,p.y,p.z+r*z);
+        glVertex3f(p.x+r*x,p.y+h,p.z+r*z);
+    }
+    glEnd();
+    for (int cap = 0; cap &lt; 2; ++cap) {
+        glNormal3f(0, cap ? 1.f : -1.f, 0);
+        glBegin(GL_TRIANGLE_FAN);
+        glVertex3f(p.x,p.y+cap*h,p.z);
+        for (int i = 0; i &lt;= facets; ++i) {
+            float a = 2*pi*i/facets;
+            glVertex3f(p.x+r*std::cos(a),p.y+cap*h,p.z+r*std::sin(a));
+        }
+        glEnd();
+    }
+}
+
+static Point cross(Point a, Point b)
+{
+    return {a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x};
+}
+
+static Point unit(Point p)
+{
+    float length = std::sqrt(p.x*p.x + p.y*p.y + p.z*p.z);
+    return {p.x/length,p.y/length,p.z/length};
+}
+
+void tube(Point a, Point b, float r, Color ink, int facets)
+{
+    Point axis = unit({b.x-a.x,b.y-a.y,b.z-a.z});
+    Point reference = std::abs(axis.y) &lt; .9f ? Point{0,1,0} : Point{1,0,0};
+    Point u = unit(cross(axis,reference));
+    Point v = cross(axis,u);
+    color(ink);
+    glBegin(GL_QUAD_STRIP);
+    for (int i = 0; i &lt;= facets; ++i) {
+        float angle = 2*pi*i/facets, c = std::cos(angle), s = std::sin(angle);
+        Point n = {u.x*c+v.x*s, u.y*c+v.y*s, u.z*c+v.z*s};
+        glNormal3f(n.x,n.y,n.z);
+        glVertex3f(a.x+r*n.x,a.y+r*n.y,a.z+r*n.z);
+        glVertex3f(b.x+r*n.x,b.y+r*n.y,b.z+r*n.z);
+    }
+    glEnd();
+}
+
+void discXY(Point p, float rx, float ry, Color ink, int facets)
+{
+    color(ink);
+    glNormal3f(0,0,1);
+    glBegin(GL_TRIANGLE_FAN);
+    glVertex3f(p.x,p.y,p.z);
+    for (int i = 0; i &lt;= facets; ++i) {
+        float a = 2*pi*i/facets;
+        glVertex3f(p.x+rx*std::cos(a),p.y+ry*std::sin(a),p.z);
+    }
+    glEnd();
+}
+
+// Soft light on the sign and contact shadows on the table use a radial alpha falloff.
+static void radialGradient(Point p, float rx, float secondRadius, Color ink,
+                           float opacity, bool horizontal)
+{
+    glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_CURRENT_BIT);
+    glDisable(GL_LIGHTING);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, horizontal ? GL_ONE_MINUS_SRC_ALPHA : GL_ONE);
+    glDepthMask(GL_FALSE);
+    glBegin(GL_TRIANGLE_FAN);
+    float r = ((ink &gt;&gt; 16) &amp; 255)/255.f, g = ((ink &gt;&gt; 8) &amp; 255)/255.f, b = (ink &amp; 255)/255.f;
+    glColor4f(r,g,b,opacity);
+    glVertex3f(p.x,p.y,p.z);
+    glColor4f(r,g,b,0);
+    for (int i = 0; i &lt;= 48; ++i) {
+        float a = 2*pi*i/48, v = secondRadius*std::sin(a);
+        glVertex3f(p.x+rx*std::cos(a), p.y+(horizontal ? 0 : v), p.z+(horizontal ? v : 0));
+    }
+    glEnd();
+    glPopAttrib();
+}
+
+void haloXY(Point p, float rx, float ry, Color ink, float opacity)
+{ radialGradient(p,rx,ry,ink,opacity,false); }
+void shadowXZ(Point p, float rx, float rz, float opacity)
+{ radialGradient(p,rx,rz,0x281b17,opacity,true); }
+}
+</pre></details><details><summary>OpenGL/Scene/Geometry.h</summary><a href="OpenGL/Scene/Geometry.h" download>保存源文件</a><pre>#pragma once
+#include &lt;GL/glut.h&gt;
+
+namespace art {
+using Color = unsigned int;  // 0xRRGGBB
+struct Point { float x, y, z; };
+constexpr float pi = 3.14159265f;
+float radians(float degrees);
+void color(Color rgb);
+GLuint compileModel(void (*draw)());
+void box(float x, float y, float z, float w, float h, float d, Color ink);
+void ellipsoid(Point center, float rx, float ry, float rz, Color ink, int facets = 16);
+void cylinderY(Point base, float radius, float height, Color ink, int facets = 32);
+void tube(Point start, Point end, float radius, Color ink, int facets = 8);
+void discXY(Point center, float rx, float ry, Color ink, int facets = 24);
+void haloXY(Point center, float rx, float ry, Color ink, float opacity);
+void shadowXZ(Point center, float rx, float rz, float opacity);
+}
+</pre></details><details><summary>OpenGL/Scene/Lettering.cpp</summary><a href="OpenGL/Scene/Lettering.cpp" download>保存源文件</a><pre>#include &quot;Lettering.h&quot;
+#include &quot;PrintGlyphs.h&quot;
+#include &lt;cstring&gt;
+#include &lt;cwchar&gt;
+
+namespace art {
+namespace {
+// Five bits per row, from the top of the letter to the baseline.
+constexpr unsigned char letters[][7] = {
+    {14,17,17,31,17,17,17}, {30,17,17,30,17,17,30}, {14,17,16,16,16,17,14},
+    {30,17,17,17,17,17,30}, {31,16,16,30,16,16,31}, {31,16,16,30,16,16,16},
+    {14,17,16,23,17,17,15}, {17,17,17,31,17,17,17}, {14,4,4,4,4,4,14},
+    {7,2,2,2,18,18,12}, {17,18,20,24,20,18,17}, {16,16,16,16,16,16,31},
+    {17,27,21,21,17,17,17}, {17,25,25,21,19,19,17}, {14,17,17,17,17,17,14},
+    {30,17,17,30,16,16,16}, {14,17,17,17,21,18,13}, {30,17,17,30,20,18,17},
+    {15,16,16,14,1,1,30}, {31,4,4,4,4,4,4}, {17,17,17,17,17,17,14},
+    {17,17,17,17,17,10,4}, {17,17,17,21,21,21,10}, {17,17,10,4,10,17,17},
+    {17,17,10,4,4,4,4}, {31,1,2,4,8,16,31},
+};
+constexpr unsigned char digits[][7] = {
+    {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},
+    {30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,16,30,1,1,30},
+    {6,8,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},
+    {14,17,17,15,1,2,12}
+};
+void square(float x,float y,float z,float w)
+{
+    glVertex3f(x,y,z); glVertex3f(x+w,y,z);
+    glVertex3f(x+w,y+w,z); glVertex3f(x,y+w,z);
+}
+}
+
+void lettering(const char* text, float x, float y, float z, float pixel, Color ink, float depth)
+{
+    int count = static_cast&lt;int&gt;(std::strlen(text));
+    float left = x - (6*count-1)*pixel*.5f;
+    if (depth == 0) {
+        color(ink);
+        glNormal3f(0,0,1);
+        glBegin(GL_QUADS);
+    }
+    for (int c = 0; c &lt; count; ++c) {
+        char ch = text[c];
+        const unsigned char* rows = nullptr;
+        if (ch &gt;= &#x27;A&#x27; &amp;&amp; ch &lt;= &#x27;Z&#x27;) rows = letters[ch-&#x27;A&#x27;];
+        if (ch &gt;= &#x27;0&#x27; &amp;&amp; ch &lt;= &#x27;9&#x27;) rows = digits[ch-&#x27;0&#x27;];
+        if (!rows) continue;
+        for (int row = 0; row &lt; 7; ++row) {
+            for (int col = 0; col &lt; 5; ++col) {
+                if (!(rows[row] &amp; (1 &lt;&lt; (4-col)))) continue;
+                float px = left+(6*c+col)*pixel, py = y+(6-row)*pixel;
+                if (depth &gt; 0) {
+                    box(px+pixel/2,py+pixel/2,z+depth/2,pixel*.98f,pixel*.98f,depth,ink);
+                } else {
+                    square(px,py,z,pixel);
+                }
+            }
+        }
+    }
+    if (depth == 0) glEnd();
+}
+
+void stamp(const wchar_t* text, float x, float y, float z, float height, Color ink)
+{
+    int count = static_cast&lt;int&gt;(std::wcslen(text));
+    float pixel = height/16, left = x-(count*17-1)*pixel*.5f;
+    color(ink);
+    glNormal3f(0,0,1);
+    glBegin(GL_QUADS);
+    for (int i = 0; i &lt; count; ++i) {
+        const wchar_t* pos = std::wcschr(printGlyphs::characters,text[i]);
+        if (!pos) continue;
+        const auto&amp; glyph = printGlyphs::rows[pos-printGlyphs::characters];
+        for (int row = 0; row &lt; 16; ++row)
+            for (int col = 0; col &lt; 16; ++col)
+                if (glyph[row] &amp; (1u &lt;&lt; (15-col)))
+                    square(left+(17*i+col)*pixel,y+(15-row)*pixel,z,pixel);
+    }
+    glEnd();
+}
+}
+</pre></details><details><summary>OpenGL/Scene/Lettering.h</summary><a href="OpenGL/Scene/Lettering.h" download>保存源文件</a><pre>#pragma once
+#include &quot;Geometry.h&quot;
+
+namespace art {
+// Text is horizontally centered. With positive depth every lit pixel is a 3D block.
+void lettering(const char* text, float x, float baseline, float z,
+               float pixel, Color ink, float depth = 0);
+void stamp(const wchar_t* text, float x, float baseline, float z, float height, Color ink);
+}
+</pre></details><details><summary>OpenGL/Scene/Portrait.cpp</summary><a href="OpenGL/Scene/Portrait.cpp" download>保存源文件</a><pre>#include &quot;Geometry.h&quot;
+#include &quot;PortraitPixels.h&quot;
+#include &quot;Scene.h&quot;
+#include &lt;algorithm&gt;
+#include &lt;cmath&gt;
+#include &lt;vector&gt;
+
+namespace birthday {
+    namespace {
+        using namespace art;
+        using portraitPixels::Pattern;
+        constexpr int step = portraitPixels::step;
+        constexpr float pixelsPerUnit = 246.f;
+
+        enum class Part { Shirt, Neck, Sleeve, Forearm, Hands, Face, Hair };
+
+        struct Column {
+            float back, front;
+            Color paint, material;
+            bool filled;
+        };
+
+        GLuint bodyList, sleevesList, headList;
+
+        float gaussian(float x, float y, float cx, float cy, float rx, float ry)
+        {
+            float u = (x - cx) / rx, v = (y - cy) / ry;
+            return std::exp(-u * u - v * v);
+        }
+
+        // Face painting: preserve the original facial features and closed eyes.
+        Color facePaint(float x, float y)
+        {
+            constexpr Color skin = 0xd6a481;
+            constexpr Color light = 0xe2b18b;
+            constexpr Color shade = 0xc28f70;
+            constexpr Color shadow = 0xac795f;
+
+            Color tone = skin;
+
+            if (x &lt; 650 &amp;&amp; y&gt;512 &amp;&amp; y &lt; 583)
+                tone = light;
+
+            if (x &gt; 740 + (y - 525) * .15f || y &gt; 637)
+                tone = shade;
+
+            if (x &gt; 777 || y &gt; 655 || y &lt; 474)
+                tone = shadow;
+
+            // Nose bridge and nose shadow.
+            if (y &gt; 513 &amp;&amp; y &lt; 556 &amp;&amp; x&gt;661 &amp;&amp; x &lt; 673)
+                tone = light;
+
+            if (y &gt; 523 &amp;&amp; y &lt; 554 &amp;&amp; x&gt;676 &amp;&amp; x &lt; 686)
+                tone = shade;
+
+            if (y &gt; 553 &amp;&amp; y &lt; 563 &amp;&amp; x&gt;650 &amp;&amp; x &lt; 686)
+                tone = 0xb47f64;
+
+            if (x &gt; 796 &amp;&amp; x &lt; 815 &amp;&amp; y&gt;497 &amp;&amp; y &lt; 532)
+                tone = 0xc18a70;
+
+            // Closed eyes: retain the original expression.
+            for (int eye = 0; eye &lt; 2; ++eye) {
+                float u = (x - (eye == 0 ? 629.f : 721.f))
+                    / (eye == 0 ? 22.f : 25.f);
+
+                if (std::abs(u) &gt; 1)
+                    continue;
+
+                float lid = (eye == 0 ? 498.f : 502.f)
+                    + 4.f * (1 - u * u);
+
+                float brow = lid - 17.f - 4.f * (1 - u * u);
+
+                if (std::abs(y - brow) &lt; 3.7f)
+                    return 0x635044;
+
+                if (std::abs(y - lid) &lt; 3.5f)
+                    return 0x694e42;
+
+                if (y &gt; lid + 3.5f &amp;&amp; y &lt; lid + 9.f)
+                    tone = 0xc69377;
+            }
+
+            // Very subtle closed-mouth smile.
+            // The photo-coordinate Y axis points downward, so a smaller
+            // Y value at both corners creates a slight upward smile.
+            float lip = (x - 670) / 31.f;
+
+            if (std::abs(lip) &lt; 1) {
+                float contour = 1 - lip * lip;
+
+                // Only 3 pixels of upward curvature at the corners.
+                float seam = 601.f - 3.f * lip * lip;
+
+                // Keep the mouth closed, without visible teeth.
+                if (std::abs(y - seam) &lt; 2.8f)
+                    return 0x946054;
+
+                if (y &gt; seam - 7.f * contour &amp;&amp;
+                    y &lt; seam + 9.f * contour)
+                    return 0xc48a77;
+            }
+
+            return tone;
+        }
+
+        // Each painted cell is a solid column of voxels.
+        // The head receives extra depth on the rear side only,
+        // preserving the original front-facing appearance.
+        Column makeColumn(
+            Part part,
+            float x,
+            float y,
+            float across,
+            Color paint)
+        {
+            float curve =
+                std::sqrt(std::max(.04f, 1.f - across * across));
+
+            float center = 0;
+            float radius = 1;
+            float relief = 0;
+
+            // Additional depth behind the head.
+            float rearDepth = 0;
+
+            Color material = 0x98aabc;
+
+            switch (part) {
+
+            case Part::Shirt:
+                center = -47;
+                radius = 91;
+                break;
+
+            case Part::Neck:
+                center = -14;
+                radius = 76;
+                material = 0xb78c70;
+                break;
+
+            case Part::Sleeve:
+                center = -43 +
+                    std::clamp((y - 735) / 350.f, 0.f, 1.f) * 118;
+
+                radius = 52;
+                break;
+
+            case Part::Forearm: {
+                float wrist =
+                    std::clamp(1.f - std::abs(x - 649) / 317.f, 0.f, 1.f);
+
+                center = 65 + 79 * wrist;
+                radius = 43;
+                break;
+            }
+
+            case Part::Hands:
+                center = 145;
+                radius = 35;
+                material = 0xb78b67;
+
+                relief =
+                    11 * gaussian(x, y, 622, 851, 20, 61)
+                    + 9 * gaussian(x, y, 655, 800, 34, 21);
+                break;
+
+            case Part::Face:
+                center = -7;
+                radius = 94;
+
+                // Add 24 units of rear depth without changing the front.
+                rearDepth = 24;
+
+                material = 0xbd8c6e;
+                paint = facePaint(x, y);
+
+                relief =
+                    13 * gaussian(x, y, 665, 552, 27, 29)
+                    + 5 * gaussian(x, y, 674, 526, 20, 47)
+                    + 3 * gaussian(x, y, 665, 602, 37, 17);
+                break;
+
+            case Part::Hair: {
+                float u = (x - 708) / 164;
+                float v = (y - 405) / 136;
+
+                curve =
+                    std::sqrt(std::max(.06f, 1 - u * u - .53f * v * v));
+
+                center = -3;
+                radius = 125;
+
+                // Add a little more volume to the back of the hair.
+                rearDepth = 32;
+
+                material = 0x302b2b;
+
+                relief =
+                    7 * gaussian(x, y, 609, 440, 49, 39);
+                break;
+            }
+            }
+
+            // Front surface remains unchanged.
+            float front =
+                step * std::round(
+                    (center + radius * curve + relief) / step
+                );
+
+            // Only extend the rear surface to increase head volume.
+            float back =
+                step * std::round(
+                    (center - (radius + rearDepth) * curve) / step
+                );
+
+            return {
+                back,
+                std::max(back + step,front),
+                paint,
+                material,
+                true
+            };
+        }
+
+        void rim(
+            float x0, float y0,
+            float x1, float y1,
+            float nearZ, float farZ,
+            float nx, float ny,
+            Color ink,
+            bool frontBevel = false)
+        {
+            if (farZ &lt;= nearZ)
+                return;
+
+            color(ink);
+
+            if (frontBevel)
+                glNormal3f(.32f * nx, .32f * ny, .94f);
+            else
+                glNormal3f(nx, ny, 0);
+
+            glVertex3f(x0, y0, nearZ);
+            glVertex3f(x1, y1, nearZ);
+            glVertex3f(x1, y1, farZ);
+            glVertex3f(x0, y0, farZ);
+        }
+
+        void exposedEdge(
+            const Column&amp; cell,
+            const Column&amp; neighbor,
+            float x0, float y0,
+            float x1, float y1,
+            float nx, float ny)
+        {
+            if (!neighbor.filled) {
+                float seam =
+                    std::max(cell.back, cell.front - step);
+
+                rim(
+                    x0, y0, x1, y1,
+                    cell.back, seam,
+                    nx, ny, cell.material
+                );
+
+                rim(
+                    x0, y0, x1, y1,
+                    seam, cell.front,
+                    nx, ny, cell.paint, true
+                );
+
+                return;
+            }
+
+            rim(
+                x0, y0, x1, y1,
+                cell.back,
+                std::min(cell.front, neighbor.back),
+                nx, ny, cell.material
+            );
+
+            rim(
+                x0, y0, x1, y1,
+                std::max(cell.back, neighbor.front),
+                cell.front,
+                nx, ny, cell.paint, true
+            );
+        }
+
+        void voxelLayer(const Pattern&amp; pattern, Part part)
+        {
+            int stride = pattern.width + 2;
+
+            std::vector&lt;Column&gt; grid(
+                stride * (pattern.height + 2)
+            );
+
+            for (int row = 0; row &lt; pattern.height; ++row) {
+
+                const char* pixels = pattern.rows[row];
+
+                int first = 0;
+                int last = pattern.width - 1;
+
+                while (first &lt;= last &amp;&amp; pixels[first] == &#x27; &#x27;)
+                    ++first;
+
+                while (last &gt;= first &amp;&amp; pixels[last] == &#x27; &#x27;)
+                    --last;
+
+                for (int col = first; col &lt;= last; ++col) {
+
+                    char symbol = pixels[col];
+
+                    if (symbol == &#x27; &#x27;)
+                        continue;
+
+                    int ink =
+                        symbol &lt;= &#x27;9&#x27;
+                        ? symbol - &#x27;0&#x27;
+                        : symbol - &#x27;A&#x27; + 10;
+
+                    float across =
+                        (2.f * col - first - last) / (last - first + 1);
+
+                    float x =
+                        pattern.left + (col + .5f) * step;
+
+                    float y =
+                        pattern.top + (row + .5f) * step;
+
+                    grid[(row + 1) * stride + col + 1] =
+                        makeColumn(
+                            part,
+                            x,
+                            y,
+                            across,
+                            pattern.colors[ink]
+                        );
+                }
+            }
+
+            glBegin(GL_QUADS);
+
+            for (int row = 0; row &lt; pattern.height; ++row) {
+
+                for (int col = 0; col &lt; pattern.width; ++col) {
+
+                    int i = (row + 1) * stride + col + 1;
+
+                    const Column&amp; cell = grid[i];
+
+                    if (!cell.filled)
+                        continue;
+
+                    float x =
+                        static_cast&lt;float&gt;(pattern.left + col * step);
+
+                    float y =
+                        static_cast&lt;float&gt;(pattern.top + row * step);
+
+                    float right = x + step;
+                    float bottom = y + step;
+
+                    // Front surface.
+                    color(cell.paint);
+                    glNormal3f(0, 0, 1);
+
+                    glVertex3f(x, y, cell.front);
+                    glVertex3f(right, y, cell.front);
+                    glVertex3f(right, bottom, cell.front);
+                    glVertex3f(x, bottom, cell.front);
+
+                    // Rear surface.
+                    color(cell.material);
+                    glNormal3f(0, 0, -1);
+
+                    glVertex3f(x, y, cell.back);
+                    glVertex3f(x, bottom, cell.back);
+                    glVertex3f(right, bottom, cell.back);
+                    glVertex3f(right, y, cell.back);
+
+                    // Four exposed sides.
+                    exposedEdge(
+                        cell, grid[i - 1],
+                        x, y, x, bottom, -1, 0
+                    );
+
+                    exposedEdge(
+                        cell, grid[i + 1],
+                        right, y, right, bottom, 1, 0
+                    );
+
+                    exposedEdge(
+                        cell, grid[i - stride],
+                        x, y, right, y, 0, -1
+                    );
+
+                    exposedEdge(
+                        cell, grid[i + stride],
+                        x, bottom, right, bottom, 0, 1
+                    );
+                }
+            }
+
+            glEnd();
+        }
+
+        void torso()
+        {
+            voxelLayer(portraitPixels::Shirt, Part::Shirt);
+            voxelLayer(portraitPixels::Neck, Part::Neck);
+            voxelLayer(portraitPixels::LeftSleeve, Part::Sleeve);
+            voxelLayer(portraitPixels::RightSleeve, Part::Sleeve);
+        }
+
+        void claspedArms()
+        {
+            voxelLayer(portraitPixels::LeftForearm, Part::Forearm);
+            voxelLayer(portraitPixels::RightForearm, Part::Forearm);
+            voxelLayer(portraitPixels::Hands, Part::Hands);
+        }
+
+        void head()
+        {
+            voxelLayer(portraitPixels::Face, Part::Face);
+            voxelLayer(portraitPixels::Hair, Part::Hair);
+        }
+
+    }
+
+    void preparePortrait()
+    {
+        bodyList = art::compileModel(torso);
+        sleevesList = art::compileModel(claspedArms);
+        headList = art::compileModel(head);
+    }
+
+    void drawPortrait(float nodDegrees, float wristDegrees)
+    {
+        // Convert the photo&#x27;s downward Y axis into the scene&#x27;s upward Y axis.
+        glPushMatrix();
+
+        glRotatef(-referencePitch, 1, 0, 0);
+
+        glScalef(
+            1 / pixelsPerUnit,
+            -1 / pixelsPerUnit,
+            1 / pixelsPerUnit
+        );
+
+        glTranslatef(-640, -835, 0);
+
+        glCallList(bodyList);
+
+        glPushMatrix();
+
+        glTranslatef(678, 1065, 80);
+        glRotatef(-wristDegrees, 1, 0, 0);
+        glTranslatef(-678, -1065, -80);
+
+        glCallList(sleevesList);
+
+        glPopMatrix();
+
+        glTranslatef(697, 638, -12);
+        glRotatef(-nodDegrees, 1, 0, 0);
+        glTranslatef(-697, -638, 12);
+
+        glCallList(headList);
+
+        glPopMatrix();
+    }
+
+}</pre></details><details><summary>OpenGL/Scene/PortraitPixels.h</summary><a href="OpenGL/Scene/PortraitPixels.h" download>保存源文件</a><pre>// Pixel swatches sampled from the reference. Spaces are outside each contour.
+// The depth, surfaces and articulation are built in Portrait.cpp.
+#pragma once
+
+namespace portraitPixels {
+struct Pattern { int left, top, width, height; const char* const* rows; const unsigned* colors; };
+constexpr int step = 6;
+
+constexpr unsigned ShirtColors[] = {0xb7becb, 0xaeb7c5, 0xa9b3c2, 0xa5afbf, 0x9faec0, 0xa1aabb, 0x9caabc, 0x9aa9bb, 0x96a7bb, 0x96a4b8, 0x96a1b1, 0x91a0b3, 0x919aa8, 0x8796a7, 0x7e8a9c, 0x707c8e, 0x626c7d, 0x4c5568};
+constexpr const char* ShirtRows[] = {
+    &quot;                                                                                                  &quot;,
+    &quot;                                                            EEEE                                  &quot;,
+    &quot;                                                          EEEEEFF                                 &quot;,
+    &quot;                                                         DEEEEEEFA                                &quot;,
+    &quot;                                       000              CCCCCCCCCC0                               &quot;,
+    &quot;                                      000000            AAAACCCCCC00                              &quot;,
+    &quot;                                     000011111         CCCCCCCDDEE000                             &quot;,
+    &quot;                                    0300000111111     CCCCCCCCCDDE0000                            &quot;,
+    &quot;                                  00150000000111111  2222221111110000020                          &quot;,
+    &quot;                               0000115000001111112222221111110000000002100                        &quot;,
+    &quot;                             30000003500000000111111222211111100000000010120000                   &quot;,
+    &quot;                          000A00003135000001111122222222211111100001000014620000000               &quot;,
+    &quot;                        00135CA00032310000111111222222222111111000020101276221000000              &quot;,
+    &quot;                      0012225AA2000531000000000011111222221111100001326221111100000000            &quot;,
+    &quot;                   00111321115A52013300333355555555552222211111100003592211330111000011           &quot;,
+    &quot;                  110121332312A5101350000000111111222222221111110001176711222102334444444         &quot;,
+    &quot;                 1101111232111352000300000001111112222222221111111022A66122141213444444444        &quot;,
+    &quot;               003101111222111053100500000000001111122222221111110123973121422112222223344        &quot;,
+    &quot;              1103201111211111103103530000000001111112222211111100123D724224111222222334444       &quot;,
+    &quot;             11113200110111111211122990000000001111112222221111110225C4294662234444444444444      &quot;,
+    &quot;            2111133201101122211211339A00CCCAAAAAAAAAA222222111110035AB29447447777777777777777     &quot;,
+    &quot;           4433333331100011233111113A921CCAAAAAAAAAA333333322222523AD76B2644667777777777777777    &quot;,
+    &quot;          333333322232000012333222129C92333333444444222222111111G64AB6B48447634444444444444444    &quot;,
+    &quot;          444333333313100011333311116C93GGGGFFFFFEEE333222221111GE7CADB946B94466666666666666666   &quot;,
+    &quot;         5555555533311300001355322212BB9CCCCBBBBBBBB333333333222FFAADEB37B424777777777777777777   &quot;,
+    &quot;         55445553333322200013535233113DD222223333333333333555555EFCDFB27943672222234444444444444  &quot;,
+    &quot;        6666655445553321000012355353115E2222333333333333335555AAEDEGC467446722223344444444444444  &quot;,
+    &quot;        6666666666663322100111355255315E222333333333333333555555HCGB37824674234444444444444444444 &quot;,
+    &quot;        7777777776773233211311235333315E22333333333333333255552HHFC9A9347744444444444444666666666 &quot;,
+    &quot;       77777777777774235423211113553315D23333333333333332233553HFEDC91296444344444444444666666666 &quot;,
+    &quot;       777777799999962235551221123A3315D3333333222222111110023GFDDC923984444444444444444444444666 &quot;,
+    &quot;      7777777779999973233332111113AAAAAD333332222111111000002GFEEDA449763464333334444444444444466 &quot;,
+    &quot;     77777776777667564223222111112AAAAAD3333AAAAAAAAAA2227HGGFFEDA44B4472344423333444444444444444 &quot;,
+    &quot;     777766666655555752232222112233333333555AAAAAAAAAAEHHHGFFFEEB34B64483333433344444444444446666 &quot;,
+    &quot;    777776776665555599533222322233333333555DDDDEEEEEEFFHGFFEEEDB36A644483233433333444444444444446 &quot;,
+    &quot;    9999999999AAAAAAAA753222333335555555555CCDDDDEEEEEFGFEEDCB976A4444642223322222233344444444444 &quot;,
+    &quot;   99999999AAAAAAAAAAB963122333335555555555CCCCDDDEEEEEFEEDCBA99B777422212332112222233344444444444&quot;,
+    &quot;   999999999AAAAAAAACCB72223555555355555555CCCCCCDDECDEEEDEDCBBC4663211134532111112222223344444444&quot;,
+    &quot;   7777777777776677ACCC63223555555555555555AACCCCCCCCEEDEEDCAC923642112223332111112222233344444444&quot;,
+    &quot;   7777666666666666ACDB33224575575555555555AACCCCCCCCCDCCCCCC5257421234435321111112222233344444444&quot;,
+    &quot;  77766666666666666ADD3532356775A5555555555AAAAAACCCCDDCCCC555775222444754321122222333344444444444&quot;,
+    &quot;  77766666666666666AD73553367773A3555555555AAAAAAACCCCDDCAAAAAA62223445753322333344444444444666666&quot;,
+    &quot;  66666666666655555BC35796556773A5555666666AAAAAACCCCDCCAAACCC732254444444322455666666666666666666&quot;,
+    &quot;  77777777666666666D5667AA555553B555666666AAAAAACCCCACCCACCCA5333454333344333444444444666666666666&quot;,
+    &quot; 889999999999999AAA9569AAA533539AAAAAAAAAAAAAAAAAACCACACCCCA75443556644444233334444444446666666666&quot;,
+    &quot; 64444444444444333339AAA9653332CAAAAAAAAA9AAAAAAAAAACEECCCCAA6666A99976666444655666666666666666666&quot;,
+    &quot; 4444444444332222227A9775333332CAAAAAA9999AAAAACCCCCCCCCCCDCC7496797999BB9776667777777777777777777&quot;,
+    &quot; 666444444444444444677533233337BAAAAA99999DDDEEEEEEEECCCDDDCC99B799799BBB88789AAA99999999988888888&quot;,
+    &quot;BBBBBBBBDDDDDDDDDEE455322233527BAAAA999999DDDDEEEEEECCDEEECCD97B999799B9B888999BBAA999999999888888&quot;,
+    &quot;999999BBBBBBBBBBBBE343222345527AAAA999999AAAAAACCCCCCEFECCACD9AA99979999B988BA9BBBBBBBBB9999999888&quot;,
+    &quot; 77777777777777777G333333464527AAA999999FFAAAAAACCCCCECCAACCA679999999B9D988BABBBBBBBBBBB999999998&quot;,
+    &quot; EEFFFFFGGGGGHHHHHH455554464537BA999999FFFFAAAAAACCCCDCACCCCA56899999999BB9999BBBBBBBBBBBB99999999&quot;,
+    &quot; FFFFFFGGGGHHHHHHHG99A954464537A999999FFFFFAAAAAAACCCDCACCCCA9666777899BDB99B7B9999999998888888888&quot;,
+    &quot; EEEFFFFFFGGGGHHHHGBA9964464537A99999FFFFGFCAAAAAAACCDCAACCCC774687687889BB999BBBBBB99999999998888&quot;,
+    &quot; EEEEEEEFFFFFGGGGGGEA9964464637A9999FFFFGGGCCAAAAAAACDCAAACCCBB98997889BBB899BBBBBBBB9999999998888&quot;,
+    &quot; DDDDDEEEEEEEFFFFGFEA9964464647A999FFFFGGGGCCCAAAAAAACCAAAAABBB999999BBBBBB9BBBBBBBBB999999999998 &quot;,
+    &quot;  DDDDDEEEEEEEFFFFFD99964464647A9DFGFFGGGGGCCCCAAAAAACCAAAAABB999BBBBBBBB999BBBBHHGGGGGFFFFFEEEEE &quot;,
+    &quot;  DDDDDDEEEEEEEFFFFD999644666479DDGGFGGGGGGCCCCCAAAAACCAAAAABB9899BDDDBB9999BBBBFFFFFEEEEEEDDDDDD &quot;,
+    &quot;  DDDDDDDEEEEEEEFFFD9996446664CCDDGGGGGGGHGCCCCCCA9AACAAAAAABB9899BCBDBBBBBBBBBB99999998888888888 &quot;,
+    &quot;  DDDDDDDDEEEEEEEFFD99864476EECCDDGGGGGGHHHCCCCCCC99DCAAAAAABB9899BBBDBBBBBBBBBBB9999999999888888 &quot;,
+    &quot;  CDDDDDDDDEEEEEEFFD9986466FEFCCDDGGGGGHHHHCCCCCCC99DDCAAAAABB9889BBBDBBBB99BBBDEEEEEEDDDDDDDDBBB &quot;,
+    &quot;  BCDDDDDDDDEEEEEFED99866FFGFFCCDEGHGGHHHHGCCCCCCCA9DDCCAAAABB9889BBBBBBBB99BBBEA1111222222333344 &quot;,
+    &quot;  BBCDDDDDDDDEEEEEED9986FFGGFFCDEEHHHGHHHHGEEEDDDDAADDCCCCAABB98899BBBBBB999BBBE11111122222333333 &quot;,
+    &quot;   BBCDDDDDDDDEEEEED998FFGGGFFDDEEHHHHHHHFFFFFFGGFAADDCCCCCAB998899BBBBBB999BBBE11112222223333333 &quot;,
+    &quot;   EEEEDDDDDDDDEEEEFFFFFGGGGFFDDEEHHHHHHHGGGFGFGGGAADDCCCCCCB998899BBB9BB999BBBE11122222233333333 &quot;,
+    &quot;   EEEEEEFFFFDDDEFFFFFFGGGGGFGDDEEHHHHHHHHHHHFFGGGAAEDCCCCCCC998899BBB9BB999BBBE2122222233333333  &quot;,
+    &quot;   EEEEEFFFFFFFFFGFFFFGGGGGHGGDDEEHHHHHHHHHHHHFFFEAAEEDCCCCCCCC8899BBB9BB999BBBD2122222333333333  &quot;,
+    &quot;   EEEFFFFFFGFFFGGFGFGGGGGHHGGDDFGHHHHHHHHHHHHFHDDAAEEDDCCCCCCCC899BBB99B9999BBD2222223333333334  &quot;,
+    &quot;    EFFFFFFGGFFGGGGGGGGGGHHHGGGHHFGGHHHGHHHHHHHHHBCAEEDDDCCCCCCCC89BBB99B9999B9D2222233333333344  &quot;,
+    &quot;    FFFFFFGGGFGGGGGGGGGGHHHHHGGGGFGGHHGFFHHHHHHHHHDEFFEDDDCCCCCCCCCBBB99B9999B9D2222333333333444  &quot;,
+    &quot;    FFFFFGGGGGGGGGGGGGGGGHHHHGGGGFGGHHFFFEFHHHHHHHHEFFDDDCCCCCCCCCCBBB99B9989B9D222333333333444   &quot;,
+    &quot;    FFFFGGGGGGGGGHGGGGGEGGHHHGGGGFGGHHFGFFFGGHHHHHHDFFDDCCCCCCCCCCAB9B99B9989B9D323333333334444   &quot;,
+    &quot;    FFFGGGGGHGGGHHGHGGGFFFGHGFGGGFGHHHGGFFFFGGHHGGGDFFDCCCCCCCCCCAA99B9999889B9D32333333334444    &quot;,
+    &quot;     FGGGGGHHGGHHHHHHGGFFFGHHHFGGEHHHHGGGFFFFGGGGGGDFECCCCCCCCCCAAA99B899988999D3333333334444     &quot;,
+    &quot;     GGGGGHHHGHHHHHHHHHFFGHHHHHHHHHHHHHHHGFFFGGGGGGDEECCCCCCCCCAAAA999899888999D3333333344444     &quot;,
+    &quot;     GGGGHHHHHGHHHHHHHFFFGHHHHHHGGHHHHHHHGFFFGGGGGGDEECCCCCCCCAAAAA999889888999B333333344444      &quot;,
+    &quot;     GGGHHHHHHHHHHHHHHFFGGHHHHHHHGGGGGGGGGFFEGGGGGGDEECCCCCCCAAAAAA999889888999B333333444444      &quot;,
+    &quot;     GGHHHHHHHHHHHHHHEEEGHHHHHHHHHGGGGGGGFFEEFGGFFFCEECCCCCCAAAAAAA999889888899B43333444444       &quot;,
+    &quot;      HGHHHHHHHHHHHHHGGHHHHHHHHHHHGGGGGFGFEEEFFFFFFCEECCCCCAAAAAAAA999889888898B43334444444       &quot;,
+    &quot;      HHGHHHHHHHHHHHGGGHHHHHHHHHHGGGGGFFGFEEEFFFFFFCEECCCCAAAAAAAAA989889888898B4334444444        &quot;,
+    &quot;      HHHGHHHHHGFFFGGGGHHHHHHHGGGGGGGGFFGFEEEFFFFFFCDDCCCAAAAAAAAA9989889888898B4444444446        &quot;,
+    &quot;      HHHHGHHHGGFFFFGGHHHHHHGHGGGGGGFFFFFFEEEFFFFFFCDDCCAAAAAAAAA99889888888898B444444446         &quot;,
+    &quot;       HHGGGHGGGFFFFFGHHHHHGGHGGGFGFFFFFFEEEDEFFEEEBDDCAAAAAAAAA999888888888888B444444466         &quot;,
+    &quot;       HGGGGGGGGGHHHHHHHHHHHHHGGFFFFFFFFFEEDDEEEEEEBDDAAAAAAAAA9999888888888888B44444466          &quot;,
+    &quot;       GGGGGGGGGGGHHHHHHHHGGFFGFFFFFFFFEFEDDDEEEEEEBDDAAAAAAAA99999888888888888B44444666          &quot;,
+    &quot;       GGGGGGGGGGGGHHHHHHHHHHHGGGFFFFFEEFEDDDEEEEEEBDDAAAAAAA999999888888888888B4444666           &quot;,
+    &quot;       GGGFGGGFFGGGGHHHHHHHHHGGGGFFFFEEEEEDDDEEEEEEBDDAAAAAA9999999888888888888B4446666           &quot;,
+    &quot;        GFFFGFFFFGGGGHHHHHHHGGGGGFFFEEEEEEDDDEEEEEEBCCAAAAA99999999888888888888B4466666           &quot;,
+    &quot;        FFFFFFFFFFGGGGHHHHHGGGGGFEFEEEEEEEDDDEEEDEDBCCAAAA99999999988888888888896466666           &quot;,
+    &quot;        FFFFFFFFFFFGGGGHHHGGGGGFFEEEEEEEEDDDCDEDDDDBCBAAA999999999988888888888896466666           &quot;,
+    &quot;        FFFFFFFFFFFFGGGGHGGGGGFFFEEEEEEDEDDCCDDDDDDBBBAA999999999988888888888889646666            &quot;,
+    &quot;        FFFFFFEFFFFFFGGGGGGGGFFFFEEEEEDDEDCCCDDDDDDBBBA9999999999888888888888889666666            &quot;,
+    &quot;         FEEFEEEFFFFFFGGGGGGFFFFFEEEEEDDEDCCBDDDDDD9BB99999999998888888888888889666666            &quot;,
+    &quot;         EEEEEEEEFFFFFFGGGGFFFFFEEEEDDDDDDCBBDDDDDD9BB99999999988888888888888889666666            &quot;,
+    &quot;         EEEEEEEEEFFFFFFGFFFFFFEEDEDDDDDDDBBBDDDDDD9BB99999999888888888888888889666666            &quot;,
+    &quot;         EEEEEEEEEEFFFFFGFFFFFEEEDDDDDDDDDBBBDDDDDD9BB99999998888888888888888888666666            &quot;,
+    &quot;         EEEEEEEEEEEFFFFFFFFFEEEEDDDDDDDDDBBBDDDCCD9BB9999998888888888888888888866666             &quot;,
+    &quot;          EEEEDEEEEEEFFFFFFFEEEEEDDDDDDDDCBBBCDDCCB9BB9999988888888888888888888866666             &quot;,
+    &quot;          DDEDDDEEEEEEFFFFFEEEEEEDDDDDDCDBBBBBCBBCB9BB9999888888888888888888888866666             &quot;,
+    &quot;          DDDDDDDEEEEEEFFFEEEEEEDDDDDDCCDBBBBBBBBBB9BB9998888888888888888888888866666             &quot;,
+    &quot;          DDDDDDDDEEEEEEFEEEEEEDDDDDDCCBDBBBBBBBBBB8BB9988888888888888888888888866666             &quot;,
+    &quot;          DDDDDDDDDEEEEEEEEEEEDDDDDDCCBBDBBBBBBBBBB8BB988888888888888888888888886666              &quot;,
+    &quot;           DDDDDDDDDEEEEEEEEEDDDDCDCCCBBBBBBBBBBBBB899888888888888888888888888886666              &quot;,
+    &quot;                                                                                                  &quot;,
+};
+constexpr Pattern Shirt = {396, 612, 98, 104, ShirtRows, ShirtColors};
+
+constexpr unsigned NeckColors[] = {0xbda69a, 0xbb9176, 0xb88c70, 0xa78876, 0xa7806c, 0xa67b65, 0x9d7b6c, 0x9c735d, 0x996e56, 0x966b52, 0x94674d, 0x8c6c5b, 0x90664d, 0x8e644b, 0x8e6148, 0x8b6149, 0x8b5d45, 0x855d46, 0x825a44, 0x805740, 0x7b553f, 0x78513c, 0x744d37, 0x6c4834, 0x653f2c, 0x5a3b2d, 0x533322, 0x2f1c12};
+constexpr const char* NeckRows[] = {
+    &quot;                 44446      &quot;,
+    &quot; 644487DCCA9999A4444666     &quot;,
+    &quot; 644488FDCCCCAAC4446666     &quot;,
+    &quot; 644488FFDDCCCCD44666666    &quot;,
+    &quot; 744498HFFFFDDDF46666666    &quot;,
+    &quot; B44499IHHHFFFFH666666666   &quot;,
+    &quot; B444C9JIIHHHHHH77788899B   &quot;,
+    &quot; B644DCKJJIIIIHIHI778889I   &quot;,
+    &quot; B664FDLKKKJIJIJIJ99ACE8P   &quot;,
+    &quot; B666FFMLLLKKKJLJKDFHIC7Q   &quot;,
+    &quot; B666HFNMMMLLLLMKLJKLH97R   &quot;,
+    &quot; P477IHONNNMMMMMLMMMJF98RR  &quot;,
+    &quot; R18FJIOONNNNNMNMNNLGC99RR  &quot;,
+    &quot; R34FNOPOOOONNNOONLIEC99QR  &quot;,
+    &quot; R757KOOPPOOOOOONLIECAAHQR  &quot;,
+    &quot; RL57DNOPPPPPOONMKHDAACLQRQ &quot;,
+    &quot;  Q779HNOPPQPONMJHDAAAGLQQQ &quot;,
+    &quot;  RL799FJMMNNMJIFDCAAEGLQQP &quot;,
+    &quot;  ROD89989CDFDCCCDDCEEDMQQO &quot;,
+    &quot;  RQLC8AFDACADEDDDDEEEGNQQNO&quot;,
+    &quot;  RQOKFCFGFFGGGEDDEEEEJNOOM &quot;,
+    &quot;  RRPLKIFFFGGGGGEEEEEGIMONK &quot;,
+    &quot;  RQPNLKHGFEEGGGGGGEEGJLNMJ &quot;,
+    &quot;  6QQNLJIHGGGEGGGEEEAGGEGJ7 &quot;,
+    &quot;  0QQNMKJJGGEEEEDAAAAA88AD  &quot;,
+    &quot;  0BPOLLJJJGEGEA998755578H  &quot;,
+    &quot;  P0ONKJJJIGEAA8752222255   &quot;,
+    &quot;  R0BMIHHHDA985422111112L   &quot;,
+    &quot;   0006C9C9752211111112H    &quot;,
+    &quot;   P366388852111111112B     &quot;,
+    &quot;    B333B6422111111223      &quot;,
+    &quot;     333BB34211122224M      &quot;,
+    &quot;      337B044221121H        &quot;,
+    &quot;       30000922225D         &quot;,
+    &quot;         000722557          &quot;,
+    &quot;          007444            &quot;,
+    &quot;          00B54             &quot;,
+    &quot;           0F8              &quot;,
+    &quot;           0                &quot;,
+    &quot;                            &quot;,
+};
+constexpr Pattern Neck = {624, 582, 28, 40, NeckRows, NeckColors};
+
+constexpr unsigned LeftSleeveColors[] = {0xdfe3e5, 0xd6dbe1, 0xcad1d9, 0xc7ccd4, 0xbfc7d2, 0xb9c2cf, 0xb5becb, 0xb0bccb, 0xadb8c7, 0xaab5c2, 0xa5b2c2, 0xa3afc0, 0xa2acbe, 0x9fadbf, 0x9da8b8, 0x96a5b6, 0x929fb1, 0x7d8b9e};
+constexpr const char* LeftSleeveRows[] = {
+    &quot;                                &quot;,
+    &quot;                           35   &quot;,
+    &quot;                          546   &quot;,
+    &quot;                         6655B  &quot;,
+    &quot;                        558859C &quot;,
+    &quot;                       64466689 &quot;,
+    &quot;                      284468679 &quot;,
+    &quot;                      58645678C &quot;,
+    &quot;                     2597459E8C &quot;,
+    &quot;                     448755CE8C &quot;,
+    &quot;                     548855CF8C &quot;,
+    &quot;                    25489669G8C &quot;,
+    &quot;                   12548A766G8C &quot;,
+    &quot;                   13879A876H9C &quot;,
+    &quot;                  113698B989BAC &quot;,
+    &quot;                 32235E9EB7AFCC &quot;,
+    &quot;                 42245BFDGACF8C &quot;,
+    &quot;                5644568G7FGCH8C &quot;,
+    &quot;                4644578DABHGH8B &quot;,
+    &quot;               33654578AFADHH8C &quot;,
+    &quot;               35754689AEAFGH8C &quot;,
+    &quot;              24586567EADDGGH8C &quot;,
+    &quot;              35586567EEDDBHHAB &quot;,
+    &quot;             255577578BFEBBGHBA &quot;,
+    &quot;             4665685789FFBABHGA &quot;,
+    &quot;            35676688679EGEBDDHA &quot;,
+    &quot;            45775688668EFFBBDGA &quot;,
+    &quot;           1259C7578CEFFEGFBDG8 &quot;,
+    &quot;           1468EB88AEGFEFFGDBG8 &quot;,
+    &quot;          13568AEAAAEFFFFFGFDE  &quot;,
+    &quot;          255588AFFECFFFFGGGEE  &quot;,
+    &quot;         23555788AFGEFFFFGGGGG  &quot;,
+    &quot;         00699999ECEEDEEEGGGGH  &quot;,
+    &quot;        0000002EEGGFEDCCDDBBDG  &quot;,
+    &quot;        00000000015FGFEEEGGGFD  &quot;,
+    &quot;       00000000000222GGFFHHHH   &quot;,
+    &quot;       0000000000122333EGHHHH   &quot;,
+    &quot;      35500000000113333335HHH   &quot;,
+    &quot;      46CBCC300001123333349EH   &quot;,
+    &quot;     45899ACCCCB01123333349FH   &quot;,
+    &quot;     5699999999ACEFG2333449G    &quot;,
+    &quot;    10001CCCBBBABEEGGGG5449F    &quot;,
+    &quot;    000000016GGGGGGGFFG6459     &quot;,
+    &quot;   00000001111112EGHFFG6559     &quot;,
+    &quot;   00000000000000EGHFFG656      &quot;,
+    &quot;  001111000000111EGHFFG766      &quot;,
+    &quot;  55699A910000111EGHFFG76       &quot;,
+    &quot;  65799A911111111EGHFFG76       &quot;,
+    &quot;  65899A911111222EGHFFG8        &quot;,
+    &quot; 88689AAA21111222EGHFFG8        &quot;,
+    &quot; 88689ABA22222222EGHFFG         &quot;,
+    &quot; 8868AABA22222333EGHFFG         &quot;,
+    &quot; 9879AABA32222434EGHFF          &quot;,
+    &quot;99979AABA33333444EGHFF          &quot;,
+    &quot;99989ABBB44434444EGGF           &quot;,
+    &quot;99989ABBB44444545EFGF           &quot;,
+    &quot;9998AABDB44444555EFG            &quot;,
+    &quot;A998ABBDB54444555EFG            &quot;,
+    &quot;AA99ABBDB55555666EF             &quot;,
+    &quot; AA9ABBDD55555666EF             &quot;,
+    &quot; AA9ABDDD65555777E              &quot;,
+    &quot; AAABDDDD76666777               &quot;,
+    &quot; BAABDDDD7777777                &quot;,
+    &quot; BBABDDDD7777788                &quot;,
+    &quot;  BABDDDD777778                 &quot;,
+    &quot;   ABDDDD87777                  &quot;,
+    &quot;    DDDDD8888                   &quot;,
+    &quot;     DDDD888                    &quot;,
+};
+constexpr Pattern LeftSleeve = {324, 708, 32, 68, LeftSleeveRows, LeftSleeveColors};
+
+constexpr unsigned RightSleeveColors[] = {0xd8dbdd, 0xc5cad1, 0xb1bcc9, 0xaab9c9, 0xa9b6c6, 0xa7b6c6, 0xa7b3c2, 0xa3b2c2, 0xa1aebf, 0x9facbe, 0x9cabbd, 0x99a6b7, 0x96a4b5, 0x94a1b2, 0x939eac, 0x8d9cad, 0x8a95a5, 0x7f8997};
+constexpr const char* RightSleeveRows[] = {
+    &quot;                               &quot;,
+    &quot;     22                        &quot;,
+    &quot;    23221                      &quot;,
+    &quot;    8664210                    &quot;,
+    &quot;    88874210                   &quot;,
+    &quot;   5689344321                  &quot;,
+    &quot;   46B834534210                &quot;,
+    &quot;  85A94345542410               &quot;,
+    &quot;  88B43344832321               &quot;,
+    &quot; A7B6444489232221              &quot;,
+    &quot; 8B7644349423DB621             &quot;,
+    &quot; A8566447823GBC621             &quot;,
+    &quot; 96776446537DB44221            &quot;,
+    &quot; 6786434463GB422283            &quot;,
+    &quot; 5763344644H62346222           &quot;,
+    &quot; 675454463CA35732222           &quot;,
+    &quot;7774554633G675325722           &quot;,
+    &quot;8755655537G8553782232          &quot;,
+    &quot;875676544AF7538933332          &quot;,
+    &quot;763786535HA65A8334452          &quot;,
+    &quot;544775537H87B93337462          &quot;,
+    &quot; 5586433AD9C7332473522         &quot;,
+    &quot; 5665334DBC73322663421         &quot;,
+    &quot; 5543347GD855225B43421         &quot;,
+    &quot; 3443369F877523A888722         &quot;,
+    &quot; 334447GB87532597883222        &quot;,
+    &quot; 336469HB98533897753324        &quot;,
+    &quot; 34778BGA88535B97732324        &quot;,
+    &quot; 6668ACCA8854BA88633242        &quot;,
+    &quot;  778BGBAA857BA985232622       &quot;,
+    &quot;  88BCG9A9579AA973353742       &quot;,
+    &quot;  89DCHBC7679AAA63353758       &quot;,
+    &quot;  8DFDFDA7789A97436379A6       &quot;,
+    &quot;  9EEGFDA99A999643737BB22      &quot;,
+    &quot;  CGAHFCCA9988865765AD822      &quot;,
+    &quot;  CDDHGDBAA987778869DC632      &quot;,
+    &quot;  DGEHGDAAA87779979CDA432      &quot;,
+    &quot;  FGEHFBACAA9ABB96BFD64336     &quot;,
+    &quot;   EGFCA98899ABB7ADFA66432     &quot;,
+    &quot;   DHCDDDBAA9BC87CFC876632     &quot;,
+    &quot;   CHCDDBA9AACA7AFDA876742     &quot;,
+    &quot;   FFCCBAAACDB79FFB88768326    &quot;,
+    &quot;   DFCCAAACFB57DFCA88899333    &quot;,
+    &quot;   HFBDDCFFFD7AFFB9988AA444    &quot;,
+    &quot;   HHFDFFGCFD9DFC9898AC9666    &quot;,
+    &quot;    FFFFFFGGACFDBA99BDD8666    &quot;,
+    &quot;    7ACDFGGFCGFDCDDCDEDB648    &quot;,
+    &quot;    7ADFHHH11110000000000016   &quot;,
+    &quot;     FHHH4111110000010000011   &quot;,
+    &quot;     H8222111100000010000012   &quot;,
+    &quot;     22221011100000000000012   &quot;,
+    &quot;     26621111000000100000001   &quot;,
+    &quot;      6611110000001101688621   &quot;,
+    &quot;      6GHGGFEEDDDFGFEEFFFFGH   &quot;,
+    &quot;      6GGGDDCDDDDFFDDDFFFFEH   &quot;,
+    &quot;       GGGDCCDDEFEEDEEGGGEEHE  &quot;,
+    &quot;       GGFDCCDDEGGEEEE6648BGG  &quot;,
+    &quot;       GGFDCCDDEGGE0000000011  &quot;,
+    &quot;        GFCCCCDEGGE1110000011  &quot;,
+    &quot;        GFCCCCCEGGD1111000001  &quot;,
+    &quot;        GFCCBCCDGFD11110000011 &quot;,
+    &quot;         FCCBCCDFFD11111000111 &quot;,
+    &quot;         FCBBCCDFFD11111111100 &quot;,
+    &quot;         DCBBCCDFFD11111422222 &quot;,
+    &quot;          CBBCCDFED11119999888 &quot;,
+    &quot;          CBBBBDFEC111HHHHHHHH &quot;,
+    &quot;           BBBBCFEC22GGGGGGGGH &quot;,
+    &quot;           BBBBCFDC2EEEEEEEEGG &quot;,
+    &quot;           BBBBCDDDEEEEEEEEEEG &quot;,
+    &quot;            BBBCDGGGHHHHHHHHHH &quot;,
+    &quot;             BBCCCDDDDEEEEEEE  &quot;,
+    &quot;             CCCCDDDDEEEEEEEE  &quot;,
+    &quot;              CCCCDDDDDEEEEEE  &quot;,
+    &quot;              EEFFFFGGGGGGGH   &quot;,
+    &quot;               FFFFGGGGGGGHH   &quot;,
+    &quot;               GGGGGGHHHHHHH   &quot;,
+    &quot;                GGGGGGHHHHH    &quot;,
+    &quot;                 GGGGGGHHHH    &quot;,
+    &quot;                   GGGGGH      &quot;,
+    &quot;                     GG        &quot;,
+    &quot;                               &quot;,
+};
+constexpr Pattern RightSleeve = {858, 678, 31, 81, RightSleeveRows, RightSleeveColors};
+
+constexpr unsigned LeftForearmColors[] = {0xcad0d8, 0xbec5d1, 0xb4becc, 0xb2bbc9, 0xaebac7, 0xaeb7c4, 0xaab6c4, 0xa7b5c3, 0xa7b0bf, 0xa0acbd, 0x9ba6b7, 0x949faf, 0x8c98ab, 0x7b889a, 0x6f7b8f, 0x626e80, 0x546071, 0x414d5f};
+constexpr const char* LeftForearmRows[] = {
+    &quot;                                           B         &quot;,
+    &quot;                                          CBB        &quot;,
+    &quot;                                        99BBB        &quot;,
+    &quot;                                      AAAA9011       &quot;,
+    &quot;                                    9ABBB00001       &quot;,
+    &quot;                                   AAAB10000011      &quot;,
+    &quot;                                 BBBBA000000011      &quot;,
+    &quot;                               CBBBC100000011111     &quot;,
+    &quot;                             GFDCCB1000001111122     &quot;,
+    &quot;                           BFFFEC2010001233344556    &quot;,
+    &quot;                         15CFFF971011233438A888889   &quot;,
+    &quot;                      CDD15CD4385112575439BABAAAAA   &quot;,
+    &quot;                   DEEDEDDC9834554238678977CBAAAAAE  &quot;,
+    &quot;                0002AEFGFD68589A986869999BBAAB9999FE &quot;,
+    &quot;             000001358888357764ABB89ABA9ABBCBBCBBBFF &quot;,
+    &quot;     4788898887861355855378885689BBABABCDDDEEDDCDDF  &quot;,
+    &quot;   1279AABCBBCA9CB585532578774764BCBCBBDFGHGFGFFFEG  &quot;,
+    &quot;  229CEDCBCC9A9433332222688946668ABDCBDEEFHHGGGGGH   &quot;,
+    &quot; 81ADDC777647653223312238989666499ACDDDDDDEGHHHH     &quot;,
+    &quot; 59C9AA66644444222222446986A6776998ADDEEFDDEGG       &quot;,
+    &quot;869476273244444223324446968A8878855ADEEFEDD          &quot;,
+    &quot;9116D273222335323445766793BB88788FGGECFEE            &quot;,
+    &quot;7B9E1722223445323578666658BB887EDFFDDEF              &quot;,
+    &quot;AAD2282232345333343454463BBB887GGFFDD                &quot;,
+    &quot;D9D1232233457332232223355BAAA88GGEF                  &quot;,
+    &quot;CC72224455787332222222285BAAFGGGF                    &quot;,
+    &quot;AC4466466699244222222244FGAFGGG                      &quot;,
+    &quot;9C68766789AA334324DHHGGFFHGGGG                       &quot;,
+    &quot;AB7A97999BBCGHGFFGFFEEEEGHHG                         &quot;,
+    &quot;AB7A899AABBBDEEEDEFEEEFGGH                           &quot;,
+    &quot; 9AB9ABBCDDCDDEEFDEFFGGH                             &quot;,
+    &quot; 9CC9BBCDEEDEDEGGGFFGGH                              &quot;,
+    &quot; 2CB9CCDEEFEFHGEHHHGH                                &quot;,
+    &quot; 2DBBDCFFGGEGHHHEHHG                                 &quot;,
+    &quot;  ECDEDGHHGEHHHHHG                                   &quot;,
+    &quot;  EDFEFHHHDGHHHHH                                    &quot;,
+    &quot;   FGFGHHHCGHHH                                      &quot;,
+    &quot;    HHHHGBFGH                                        &quot;,
+    &quot;     HHHFFFG                                         &quot;,
+    &quot;                                                     &quot;,
+};
+constexpr Pattern LeftForearm = {324, 894, 53, 40, LeftForearmRows, LeftForearmColors};
+
+constexpr unsigned RightForearmColors[] = {0xe1e5e7, 0xb4bcc4, 0xabb2bb, 0xa2adb7, 0x9ea9b3, 0x9ea5b0, 0x98a4af, 0x999faa, 0x959fac, 0x929eab, 0x929aa8, 0x9096a1, 0x8995a5, 0x878f9c, 0x858a93, 0x7d8794, 0x797e88, 0x676d79};
+constexpr const char* RightForearmRows[] = {
+    &quot;       2                                                        &quot;,
+    &quot;       222                                                      &quot;,
+    &quot;      111117                                                    &quot;,
+    &quot;      1111115B                                                  &quot;,
+    &quot;     222111112A                                                 &quot;,
+    &quot;     2222111112BA                                               &quot;,
+    &quot;    222332111111EC8                                             &quot;,
+    &quot;    3332112111111D998                                           &quot;,
+    &quot;   223211122511112EDC99                                         &quot;,
+    &quot;  3332111249541111464CCCC                                       &quot;,
+    &quot;  33221244466642112443CCCCC                                     &quot;,
+    &quot; AA633CFFC6668941124A3FFDC9966                                  &quot;,
+    &quot; 7A46FGGFD964344324AA38FFDC99666                                &quot;,
+    &quot; B8BDCDGFA964634A76B3236BFFCCC999CC                             &quot;,
+    &quot;  FFGGDDD9CC436A86222224A77CDC99CCCCF2                          &quot;,
+    &quot;  HHHHHCC489A68CC334662367533CCCFDCFH222                        &quot;,
+    &quot;   HHGGHACCA8CA8334439FE477433CCDDFFH3223D                      &quot;,
+    &quot;    HGGE5666CDA33466966BFF444338AAGHHA55FDC96                   &quot;,
+    &quot;      D77C8AA89C289868669BEGB4439668AEBFFDC96456                &quot;,
+    &quot;        DCA8CFC6898886666ABB537214445669CDD968ABBDE             &quot;,
+    &quot;          GGC6A34DHC64898886464B62333348B21126643111100         &quot;,
+    &quot;            EA7G7BDGHG6666988CFCC6322234BB98EA33211111000000    &quot;,
+    &quot;              7E7BDGHFHA788ACED53AGF82123AAAB7222111111100000   &quot;,
+    &quot;                 BDGHFHA785AC6337BDDGG22348A99FBE7541111000000  &quot;,
+    &quot;                   GHFH8765AC23577457FH6346687AFCE7AHD4210000000&quot;,
+    &quot;                     FH8865AA235BA55437HH965663AFDG87C6332100000&quot;,
+    &quot;                       8865AA234BADDA757EGF75437BG757DB433456752&quot;,
+    &quot;                         658A234BADDBB775DGHHG55AAE77BEE43454HA2&quot;,
+    &quot;                           89234AADDBAAEB5778DF7BADA7BDGF533DGHH&quot;,
+    &quot;                             334A8DDB7AEGE7BBBEBDB7BABGBHF54DDG &quot;,
+    &quot;                               4A8BCA7EEBBGHGEEBDD7BBBAHADD7BBA &quot;,
+    &quot;                                A8BCA7EEDGHGGFEEED7ABB7GGBGC8AA &quot;,
+    &quot;                                  BCA7EEDGGGGFEEEEE7DDDEHDFH88A &quot;,
+    &quot;                                    A7DEBGGHGEEEEEGGGEEEHEEHD8A &quot;,
+    &quot;                                      DDBGGHHGEDEEGGEEEGGGFHHAA &quot;,
+    &quot;                                       DBFGHGGEBEEGGEEEEGHGHHA  &quot;,
+    &quot;                                        BFFGGFEBDEEGEEEEEGGEHF  &quot;,
+    &quot;                                          FGGFDB000GEEEEEGGBEG  &quot;,
+    &quot;                                           GGE0000000DEGGGGED   &quot;,
+    &quot;                                            0000000000GGGGGEB   &quot;,
+    &quot;                                              00000000FGGGGE    &quot;,
+    &quot;                                                000000EFGGGE    &quot;,
+    &quot;                                                  0000EEFG      &quot;,
+    &quot;                                                    00EEE       &quot;,
+    &quot;                                                                &quot;,
+};
+constexpr Pattern RightForearm = {654, 900, 64, 45, RightForearmRows, RightForearmColors};
+
+constexpr unsigned HandsColors[] = {0xcca480, 0xc99e79, 0xb8a492, 0xc29874, 0xb48e6d, 0xae8361, 0xa87b58, 0xa07b5e, 0x9f7654, 0xa07250, 0x9a714e, 0x986c4a, 0x916a4a, 0x8e6545, 0x885f41, 0x7e553b, 0x6d4630, 0x4e2d1c};
+constexpr const char* HandsRows[] = {
+    &quot;             1      &quot;,
+    &quot;          3313577   &quot;,
+    &quot;        101113347   &quot;,
+    &quot;      333333331132  &quot;,
+    &quot;     4545659964447  &quot;,
+    &quot;    2110336HHGGB67  &quot;,
+    &quot;    00001135HHHGB7  &quot;,
+    &quot;    331101333335G94 &quot;,
+    &quot;   7FGE411333313FE2 &quot;,
+    &quot;   CG57596544555685 &quot;,
+    &quot;   200009DBEGHGE956 &quot;,
+    &quot;    2311019HGGHGE45 &quot;,
+    &quot;   24A43334FFCDFB55 &quot;,
+    &quot;   246B843550003968 &quot;,
+    &quot;   275BDB3110003689 &quot;,
+    &quot;   2559B5311135B569C&quot;,
+    &quot;   2565548899EEB99AC&quot;,
+    &quot;  2466415DFGFD99BAAC&quot;,
+    &quot;  276534BDFFECA6ABCC&quot;,
+    &quot;  276436DFFGC88ABBDC&quot;,
+    &quot;  286647CE8FAABBBBDC&quot;,
+    &quot; 226686ACB8E77BBBBDD&quot;,
+    &quot; 246659DDCCG758BBCDD&quot;,
+    &quot; 27665888AEF756BBCDD&quot;,
+    &quot; 2766888ACDF778BCDDD&quot;,
+    &quot; A866988BDFF878ACDDE&quot;,
+    &quot; H86888ADEGFA788BDE &quot;,
+    &quot;2H8688ADFFGGDCBCDDF &quot;,
+    &quot;7G668ACEFGHGFFFEDD  &quot;,
+    &quot;2G868DFGG HHGGFFEC  &quot;,
+    &quot; HB69EGH  HHGGGFE   &quot;,
+    &quot; GE88EG    HGFFE2   &quot;,
+    &quot; 2FCBE     HHFE4    &quot;,
+    &quot;  GFE       HHF     &quot;,
+    &quot;             H      &quot;,
+    &quot;                    &quot;,
+};
+constexpr Pattern Hands = {582, 762, 20, 36, HandsRows, HandsColors};
+
+constexpr unsigned FaceColors[] = {0xb88b6e};
+constexpr const char* FaceRows[] = {
+    &quot;                    00000000             &quot;,
+    &quot;           0000000000000000000           &quot;,
+    &quot;         00000000000000000000000         &quot;,
+    &quot;        000000000000000000000000000      &quot;,
+    &quot;      000000000000000000000000000000     &quot;,
+    &quot;    000000000000000000000000000000000    &quot;,
+    &quot;   0000000000000000000000000000000000    &quot;,
+    &quot;  000000000000000000000000000000000000   &quot;,
+    &quot;  000000000000000000000000000000000000   &quot;,
+    &quot;  0000000000000000000000000000000000000  &quot;,
+    &quot; 00000000000000000000000000000000000000  &quot;,
+    &quot; 00000000000000000000000000000000000000  &quot;,
+    &quot; 000000000000000000000000000000000000000 &quot;,
+    &quot; 000000000000000000000000000000000000000 &quot;,
+    &quot; 000000000000000000000000000000000000000 &quot;,
+    &quot; 00000000000000000000000000000000000000  &quot;,
+    &quot; 00000000000000000000000000000000000000  &quot;,
+    &quot; 00000000000000000000000000000000000000  &quot;,
+    &quot;  0000000000000000000000000000000000000  &quot;,
+    &quot;  000000000000000000000000000000000000000&quot;,
+    &quot;  000000000000000000000000000000000000000&quot;,
+    &quot; 0000000000000000000000000000000000000000&quot;,
+    &quot; 0000000000000000000000000000000000000000&quot;,
+    &quot; 000000000000000000000000000000000000000 &quot;,
+    &quot; 000000000000000000000000000000000000000 &quot;,
+    &quot; 000000000000000000000000000000000000000 &quot;,
+    &quot; 000000000000000000000000000000000000000 &quot;,
+    &quot; 00000000000000000000000000000000000000  &quot;,
+    &quot;  0000000000000000000000000000000000000  &quot;,
+    &quot;  000000000000000000000000000000000000   &quot;,
+    &quot;  00000000000000000000000000000000000    &quot;,
+    &quot;  0000000000000000000000000000000000     &quot;,
+    &quot;  0000000000000000000000000000000        &quot;,
+    &quot;  0000000000000000000000000000000        &quot;,
+    &quot;   000000000000000000000000000000        &quot;,
+    &quot;   00000000000000000000000000000         &quot;,
+    &quot;   00000000000000000000000000000         &quot;,
+    &quot;   00000000000000000000000000000         &quot;,
+    &quot;   0000000000000000000000000000          &quot;,
+    &quot;    000000000000000000000000000          &quot;,
+    &quot;    000000000000000000000000000          &quot;,
+    &quot;     0000000000000000000000000           &quot;,
+    &quot;     0000000000000000000000000           &quot;,
+    &quot;      00000000000000000000000            &quot;,
+    &quot;      00000000000000000000000            &quot;,
+    &quot;       000000000000000000000             &quot;,
+    &quot;        0000000000000000000              &quot;,
+    &quot;         0000000000000000                &quot;,
+    &quot;           0000000000000                 &quot;,
+    &quot;             000000000                   &quot;,
+    &quot;                                         &quot;,
+};
+constexpr Pattern Face = {588, 366, 41, 51, FaceRows, FaceColors};
+
+constexpr unsigned HairColors[] = {0x7b6764, 0x5a4443, 0x4c3b38, 0x3e394e, 0x42322c, 0x38302c, 0x2f2e39, 0x302c27, 0x2a272e, 0x2b2726, 0x2b2624, 0x2b2522, 0x2f261f, 0x2d221c, 0x221f1d};
+constexpr const char* HairRows[] = {
+    &quot;                                                      &quot;,
+    &quot;                        101111111111000               &quot;,
+    &quot;                 0000001111222111111111111            &quot;,
+    &quot;              777630001121222222111111111111          &quot;,
+    &quot;            4425775332222222222222111111111113        &quot;,
+    &quot;        4424245CA77555544442222222211111111133330     &quot;,
+    &quot;       041277BA99977775544544442222222111113333333    &quot;,
+    &quot;     00024CC9A999A999775444444444444422222333033033   &quot;,
+    &quot;     0027CCCBAAAAAA99975544455444444222222233333003   &quot;,
+    &quot;     00CCCCCBBBBBBBABA777555544444444444223333333333  &quot;,
+    &quot;    00CCCCCCCBBBBBBAAA779777755544444442223333333333  &quot;,
+    &quot;    012CCCCCBEEEEEEAAAA99A97777755555444222233333333  &quot;,
+    &quot;   00044CCDBBEEEEEEBAAAA9AA9777777555555542223333333  &quot;,
+    &quot;   00145C7CBEEEEEEEB9AAAA9977777797755555552223333330 &quot;,
+    &quot;  00144757ABBBBEEEEBAAAAA9977779999975555555623333330 &quot;,
+    &quot;  0212C55CBABBBBEEEBBAABAA977777977997555555566333360 &quot;,
+    &quot;  002C555C779BBEEEBBB79A97977777977777755666666663662 &quot;,
+    &quot;  012C5577777B9EBBB9BA77BA9977777777777788666666636641&quot;,
+    &quot; 0014757CC775B7BBBB9BBA77AAA97777799777988886688863661&quot;,
+    &quot; 002475CCD77797BBBBB9BAA77AAAAB77779977998888888866661&quot;,
+    &quot; 00245CCCC555D7BBBBB7BAB7779BBAB9999997999888888886662&quot;,
+    &quot; 014447CDC447C57CCCC5ABBB9997BBB999999999999999888883 &quot;,
+    &quot; 014447DDC547C7CC57CCCCBBBBAABBB999999999999999999980 &quot;,
+    &quot; 024C5CDD555C7CC75777CCCABBABBBBAAAAAA999ABEEA999997  &quot;,
+    &quot; 15CCCDEC757CCCCC5555CCDCBBBBABBBBEEEEEEEEEEEEA99998  &quot;,
+    &quot; 05CDDDDBB5CDDC5522444455CCCC77EEEEEEEEEEEEEEEEEEAA5  &quot;,
+    &quot; 01CDDDCBBCCCD74221224422457DC7EEEEEBEEEEEEEEEEEEEA4  &quot;,
+    &quot;  01DDDDDD7CDD74221111122224CC7BEEEB7EEEEEEEEEEEEAB   &quot;,
+    &quot;   04DEEDBDDDEDC4211111112447CBBEEEE55EEEEEEEEEE97    &quot;,
+    &quot;    0DEEEBCDDEEED42  11125DDEEEEEEEEB77EEEEEEEEEE2    &quot;,
+    &quot;    00DEEC21124C44      4CCDDDCCCDDDC547EEEEEEEE21    &quot;,
+    &quot;      02E1               222     44    4EEEEEEEE2     &quot;,
+    &quot;        D                               EEEEEE04      &quot;,
+    &quot;                                         EEE2         &quot;,
+    &quot;                                         EE4          &quot;,
+    &quot;                                         DC1          &quot;,
+    &quot;                                          4           &quot;,
+    &quot;                                                      &quot;,
+};
+constexpr Pattern Hair = {546, 288, 54, 38, HairRows, HairColors};
+
+} // namespace portraitPixels
+</pre></details><details><summary>OpenGL/Scene/PrintGlyphs.h</summary><a href="OpenGL/Scene/PrintGlyphs.h" download>保存源文件</a><pre>// Sixteen-pixel print blocks for the wall banners and mahjong tiles.
+#pragma once
+namespace printGlyphs {
+constexpr wchar_t characters[] = L&quot;站点比萨荣获中東南萬發九&quot;;
+constexpr unsigned short rows[][16] = {
+    {0x3070, 0x3870, 0x3870, 0xfe7e, 0xfe7e, 0x4670, 0xee70, 0x6dfc, 0x6dfc, 0x7d8c, 0x7d8c, 0x1f8c, 0xfffc, 0xfdfc, 0x018c, 0x0000}, // 站
+    {0x0300, 0x03fe, 0x03fe, 0x0300, 0x3ff8, 0x3ffc, 0x301c, 0x301c, 0x3ffc, 0x3ffc, 0x2008, 0x64cc, 0x66ec, 0xe66e, 0x4004, 0x0000}, // 点
+    {0x61c0, 0x61c0, 0x61c0, 0x61ce, 0x7ddc, 0x7ff8, 0x7df0, 0x61e0, 0x61c0, 0x61c4, 0x61ce, 0x6fce, 0x7ffe, 0xf8fc, 0x6070, 0x0000}, // 比
+    {0x0c60, 0xfffe, 0xfffe, 0x0c60, 0x7dfc, 0xfffe, 0x4d8c, 0xf9dc, 0xfbfe, 0xcffe, 0xcf00, 0xff00, 0xff00, 0xe600, 0xe600, 0x0000}, // 萨
+    {0x0c60, 0x7ffc, 0x7ffc, 0x0c60, 0xfffc, 0xfffc, 0xc30c, 0x0380, 0x7ffc, 0x7ffc, 0x0fc0, 0x3ff8, 0xfb3e, 0xe30c, 0x0300, 0x0000}, // 荣
+    {0x0c60, 0xfffe, 0xfffe, 0x0c60, 0x6c68, 0x3c6c, 0x39ec, 0xfbfe, 0x58f0, 0x3cf0, 0xfcf0, 0x4d98, 0x1f9c, 0x7f0e, 0x7204, 0x0000}, // 获
+    {0x0380, 0x0380, 0x0380, 0xfffe, 0xfffe, 0xe386, 0xe386, 0xe38e, 0xfffe, 0xfffe, 0xe38e, 0x0380, 0x0380, 0x0380, 0x0380, 0x0000}, // 中
+    {0x0380, 0xfffe, 0x7ffc, 0x3ff8, 0x7ffc, 0x6398, 0x7ffc, 0x7ff8, 0x7398, 0x7ffc, 0x0fc0, 0x1fe0, 0x7b3c, 0xf39e, 0x4384, 0x0000}, // 東
+    {0x0380, 0xfffe, 0xfffe, 0x0380, 0x7ffc, 0x7ffc, 0x644c, 0x6fec, 0x7ffc, 0x638c, 0x7ffc, 0x7ffc, 0x638c, 0x637c, 0x6138, 0x0000}, // 南
+    {0x1c70, 0xfffe, 0x0c60, 0x3ff8, 0x3ff8, 0x3ff8, 0x3ff8, 0x3ff8, 0x3ff8, 0x7ffc, 0x7ffc, 0x63ec, 0x7ffc, 0x683c, 0x603c, 0x0000}, // 萬
+    {0x0190, 0x7ff0, 0x6eec, 0x7c7c, 0x3878, 0xfdfe, 0x4dbc, 0x3d18, 0x7d98, 0x63f8, 0x7db8, 0x0df0, 0x0cf0, 0x7ff8, 0x3b18, 0x0000}, // 發
+    {0x0e00, 0x0e00, 0x0e00, 0x7fe0, 0xffe0, 0x7fe0, 0x0c60, 0x0c60, 0x0c60, 0x1c64, 0x1866, 0x3866, 0x707e, 0xf07c, 0x603c, 0x0000}, // 九
+};
+}
+</pre></details><details><summary>OpenGL/Scene/Renderer.cpp</summary><a href="OpenGL/Scene/Renderer.cpp" download>保存源文件</a><pre>#include &quot;Renderer.h&quot;
+#include &quot;Scene.h&quot;
+#include &lt;cmath&gt;
+
+namespace birthday {
+void prepareScene()
+{
+    glClearColor(.22f,.155f,.13f,1);
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_NORMALIZE);
+    glEnable(GL_LIGHTING);
+    glEnable(GL_LIGHT0);
+    glEnable(GL_LIGHT1);
+    glEnable(GL_LIGHT2);
+    glEnable(GL_COLOR_MATERIAL);
+    glColorMaterial(GL_FRONT_AND_BACK,GL_AMBIENT_AND_DIFFUSE);
+    const GLfloat ambient[]={.57f,.56f,.56f,1};
+    const GLfloat key[]={.59f,.53f,.47f,1};
+    const GLfloat fill[]={.14f,.17f,.22f,1};
+    glLightModelfv(GL_LIGHT_MODEL_AMBIENT,ambient);
+    glLightfv(GL_LIGHT0,GL_DIFFUSE,key);
+    glLightfv(GL_LIGHT1,GL_DIFFUSE,fill);
+    glLightf(GL_LIGHT2,GL_CONSTANT_ATTENUATION,1);
+    glLightf(GL_LIGHT2,GL_LINEAR_ATTENUATION,.9f);
+    glLightf(GL_LIGHT2,GL_QUADRATIC_ATTENUATION,1.4f);
+    prepareRestaurant();
+    preparePortrait();
+    prepareCake();
+}
+
+void renderFrame(int width,int height,const Shot&amp; shot,const Animation&amp; pose)
+{
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    setCamera(shot,width,height);
+    const GLfloat keyPosition[]={-.65f,1.1f,.94f,0};
+    const GLfloat fillPosition[]={.95f,.28f,.38f,0};
+    const GLfloat candlePosition[]={.76f,-.10f,1.74f,1};
+    float strength=pose.flameSize*(.95f+.05f*std::sin(pose.seconds*8.2f));
+    const GLfloat candleColor[]={.23f*strength,.105f*strength,.02f*strength,1};
+    glLightfv(GL_LIGHT0,GL_POSITION,keyPosition);
+    glLightfv(GL_LIGHT1,GL_POSITION,fillPosition);
+    glLightfv(GL_LIGHT2,GL_POSITION,candlePosition);
+    glLightfv(GL_LIGHT2,GL_DIFFUSE,candleColor);
+    drawRestaurant();
+    drawPortrait(pose.headNod,pose.wristLift);
+    drawCake(pose.seconds,pose.flameSize,pose.secondsSinceBlow);
+}
+}
+</pre></details><details><summary>OpenGL/Scene/Renderer.h</summary><a href="OpenGL/Scene/Renderer.h" download>保存源文件</a><pre>#pragma once
+#include &quot;Animation.h&quot;
+#include &quot;Camera.h&quot;
+
+namespace birthday {
+void prepareScene();
+void renderFrame(int width,int height,const Shot&amp; shot,const Animation&amp; pose);
+}
+</pre></details><details><summary>OpenGL/Scene/Restaurant.cpp</summary><a href="OpenGL/Scene/Restaurant.cpp" download>保存源文件</a><pre>#include &quot;Geometry.h&quot;
+#include &quot;Lettering.h&quot;
+#include &quot;Scene.h&quot;
+#include &lt;cmath&gt;
+#include &lt;cstring&gt;
+#include &lt;initializer_list&gt;
+
+namespace birthday {
+namespace {
+using namespace art;
+GLuint restaurantList;
+
+void woodWall()
+{
+    constexpr Color boards[] = {0x84543d,0x89583f,0x80513d,0x8e5d44,0x82553f};
+    box(0,1.18f,-.04f,16,4.12f,.13f,0x654631);
+    for (int i = 0; i &lt; 28; ++i) {
+        float x = (i-13.5f)*.57f;
+        Color board = boards[(i*7)%5];
+        box(x,1.25f,.035f,.567f,3.98f,.035f,board);
+        // Thin, slightly wandering grain follows the veneer, not the screen.
+        for (int line = 0; line &lt; 9; ++line) {
+            color(line%3 ? board-0x060503 : board+0x080604);
+            glNormal3f(0,0,1);
+            glBegin(GL_QUAD_STRIP);
+            for (int j = 0; j &lt;= 30; ++j) {
+                float y = -.72f+j*.131f;
+                float wave = .012f*std::sin(j*.27f+i+line*.21f)
+                           + .005f*std::sin(j*.59f+line*2);
+                float px = x-.25f+line*.059f+wave;
+                glVertex3f(px,y,.054f);
+                glVertex3f(px+.002f+(line%3)*.0016f,y,.054f);
+            }
+            glEnd();
+        }
+    }
+    box(0,-1.97f,0,16,2.52f,.18f,0x513c31);
+    box(0,-.76f,.11f,16,.10f,.18f,0x402c24);
+    box(0,-.84f,.11f,16,.055f,.15f,0x312521);
+    box(0,3.15f,.10f,16,.16f,.20f,0xaaa99a);
+    box(0,3.22f,.17f,16,.032f,.21f,0xe0ddc8);
+    box(0,3.33f,.01f,16,.20f,.39f,0x34302c);
+}
+
+// Award banners have a clipped, rounded lower edge, like those in the photo.
+void pennantFace(float w,float h,float z,Color ink)
+{
+    color(ink);
+    glNormal3f(0,0,1);
+    glBegin(GL_POLYGON);
+    glVertex3f(-w/2,0,z); glVertex3f(w/2,0,z);
+    glVertex3f(w/2,-h+.23f,z); glVertex3f(.43f*w,-h+.12f,z);
+    glVertex3f(.24f*w,-h+.035f,z); glVertex3f(0,-h,z);
+    glVertex3f(-.24f*w,-h+.035f,z); glVertex3f(-.43f*w,-h+.12f,z);
+    glVertex3f(-w/2,-h+.23f,z);
+    glEnd();
+}
+
+void award(float x,float top,float w,float h,bool ivory,int edition)
+{
+    Color paper = ivory ? 0xe8dacf : 0xa64e43;
+    Color print = ivory ? 0x9d4036 : 0xffe2c1;
+    glPushMatrix();
+    glTranslatef(x,top,.11f);
+    glRotatef(edition==1 ? 2.f : -1.f,0,0,1);
+    tube({-w*.43f,0,0},{0,.18f,0},.007f,0x514132);
+    tube({0,.18f,0},{w*.43f,0,0},.007f,0x514132);
+    ellipsoid({0,.18f,-.008f},.020f,.020f,.016f,0xc3a475,10);
+    pennantFace(w+.025f,h+.024f,.004f,0x64402f);
+    pennantFace(w,h,.013f,0xf2d9bd);
+    glTranslatef(0,-.021f,.009f);
+    pennantFace(w-.043f,h-.046f,.014f,paper);
+    tube({-w*.52f,.024f,.026f},{w*.52f,.024f,.026f},.016f,0xd2ba92);
+    discXY({0,-.27f,.031f},.137f,.132f,print);
+    discXY({0,-.27f,.034f},.114f,.111f,paper);
+    box(0,-.27f,.037f,w*.53f,.112f,.012f,ivory ? 0x34332e : 0x73342e);
+    lettering(&quot;TUBE STATION&quot;,0,-.294f,.045f,.0057f,0xffe9ca);
+    stamp(L&quot;站点比萨&quot;,0,-.69f,.035f,w*.216f,print);
+    lettering(&quot;TUBE STATION PIZZA&quot;,0,-.80f,.034f,w*.0087f,print);
+    stamp(L&quot;荣获&quot;,0,-1.05f,.035f,.15f,print);
+    discXY({0,-1.30f,.033f},.124f,.124f,print,8);
+    discXY({0,-1.30f,.035f},.094f,.094f,paper,8);
+    lettering(edition==1 ? &quot;CUP&quot; : &quot;TOP&quot;,0,-1.330f,.039f,.009f,print);
+    lettering(edition==0 ? &quot;2022&quot; : &quot;2023&quot;,0,-1.56f,.034f,.013f,print);
+    box(0,-h+.36f,.031f,w-.044f,.151f,.008f,print);
+    lettering(edition==1 ? &quot;PIZZA CUP&quot; : &quot;TOP PIZZA&quot;,0,-h+.325f,.038f,.0094f,paper);
+    glPopMatrix();
+}
+
+void neonArc(float x,float y,float r,float from,float to,float width,Color ink,float z)
+{
+    Point last{x+r*std::cos(radians(from)), y+r*std::sin(radians(from)),z};
+    int segments = 42;
+    for (int i = 1; i &lt;= segments; ++i) {
+        float a = radians(from + (to-from)*i/segments);
+        Point next{x+r*std::cos(a),y+r*std::sin(a),z};
+        tube(last,next,width,ink);
+        last = next;
+    }
+}
+
+void pizzaNeon()
+{
+    glPushMatrix();
+    glTranslatef(.79f,1.62f,.13f);
+    haloXY({0,.16f,.009f},1.24f,.95f,0xffab26,.40f);
+    discXY({0,0,.034f},.66f,.66f,0x302c2c,48);
+    glPushAttrib(GL_ENABLE_BIT);
+    glDisable(GL_LIGHTING);
+    neonArc(0,0,.585f,5,178,.022f,0xffc840,.068f);
+    neonArc(0,0,.585f,5,178,.008f,0xfff1a0,.088f);
+    neonArc(0,0,.624f,100,265,.014f,0x83e6e4,.070f);
+    const char* sign = &quot;TUBE STATION PIZZA&quot;;
+    int count = static_cast&lt;int&gt;(std::strlen(sign));
+    for (int i = 0; i &lt; count; ++i) {
+        float a = 156.f - 132.f*i/(count-1);
+        char ch[2] = {sign[i],0};
+        glPushMatrix();
+        glTranslatef(.665f*std::cos(radians(a)),.665f*std::sin(radians(a)),.081f);
+        glRotatef(a-90.f,0,0,1);
+        lettering(ch,0,0,0,.020f,0xffeb77);
+        glPopMatrix();
+    }
+    // Pepperoni rings and the three electric-blue sign rails.
+    neonArc(-.14f,.23f,.120f,0,360,.022f,0xff3b54,.082f);
+    neonArc(.17f,.26f,.091f,0,360,.019f,0xfe384b,.082f);
+    neonArc(.32f,.02f,.076f,0,360,.018f,0xff6760,.082f);
+    for (int i = 0; i &lt; 3; ++i) {
+        float y = -.10f-i*.065f, right = .84f-i*.085f;
+        tube({-.48f,y,.080f},{right,y,.080f},.022f,0x3099e9);
+        tube({-.48f,y+.004f,.10f},{right,y+.004f,.10f},.008f,0x9df9ff);
+    }
+    glPopAttrib();
+    glPopMatrix();
+}
+
+void pendant(float x,float cordTop,float bulbY,float z)
+{
+    tube({x-.10f,cordTop,z},{x+.015f,cordTop-.28f,z+.08f},.009f,0x332c29);
+    tube({x+.015f,cordTop-.28f,z+.08f},{x,bulbY+.12f,z},.009f,0x423b32);
+    cylinderY({x,bulbY+.075f,z},.042f,.115f,0x706148,12);
+    haloXY({x,bulbY,z-.05f},.22f,.32f,0xffc052,.48f);
+    glPushAttrib(GL_ENABLE_BIT);
+    glDisable(GL_LIGHTING);
+    ellipsoid({x,bulbY,z},.063f,.126f,.063f,0xffe7a4,12);
+    ellipsoid({x,bulbY+.008f,z+.035f},.027f,.089f,.040f,0xfff9db,10);
+    glPopAttrib();
+}
+
+void chair(float x,float z,float yaw)
+{
+    glPushMatrix();
+    glTranslatef(x,0,z);
+    glRotatef(yaw,0,1,0);
+    for (float side : {-1.f,1.f}) {
+        box(side*.47f,-1.67f,-.30f,.076f,2.46f,.079f,0x312c2a);
+        box(side*.45f,-2.42f,.34f,.075f,1.00f,.075f,0x352c26);
+    }
+    box(0,-.54f,-.31f,1.02f,.24f,.11f,0x292a29);
+    box(0,-.77f,-.31f,.95f,.065f,.085f,0x443a32);
+    box(0,-1.91f,.02f,1.04f,.14f,.88f,0x42362f);
+    glPopMatrix();
+}
+
+void diningTable()
+{
+    box(0,tableTop-.125f,1.74f,7.08f,.24f,5.70f,0x48382c);
+    for (int i = 0; i &lt; 13; ++i) {
+        float z = -1.1f+(i+.5f)*.437f;
+        Color base = i%3==0 ? 0x493e37 : (i%3==1 ? 0x453a33 : 0x4d4037);
+        box(0,tableTop-.015f,z,7.08f,.030f,.435f,base);
+        for (int line = 0; line &lt; 4; ++line) {
+            color(base+0x070604);
+            glNormal3f(0,1,0);
+            glBegin(GL_QUAD_STRIP);
+            for (int j = 0; j &lt;= 36; ++j) {
+                float x = -3.54f+j*7.08f/36;
+                float v = z-.16f+line*.082f+.014f*std::sin(x*1.8f+i*.7f+line);
+                glVertex3f(x,tableTop+.001f,v);
+                glVertex3f(x,tableTop+.001f,v+.004f);
+            }
+            glEnd();
+        }
+    }
+}
+
+void restaurant()
+{
+    box(0,-3.22f,.8f,17,.12f,15,0x55483e);
+    glPushMatrix();
+    glTranslatef(0,0,-2.07f);
+    glRotatef(-7,0,1,0);
+    woodWall();
+    award(-2.60f,2.12f,.78f,2.11f,false,0);
+    award(-1.66f,2.23f,.77f,2.14f,true,1);
+    award(-.73f,2.36f,.81f,2.23f,false,2);
+    pizzaNeon();
+    pendant(-1.38f,3.38f,2.32f,.36f);
+    pendant(1.12f,3.57f,2.50f,.39f);
+    glPopMatrix();
+    chair(-2.12f,-.93f,9);
+    chair(.27f,-.90f,-4);
+    diningTable();
+}
+}
+
+void prepareRestaurant() { restaurantList = art::compileModel(restaurant); }
+void drawRestaurant() { glCallList(restaurantList); }
+}
+</pre></details><details><summary>OpenGL/Scene/Scene.h</summary><a href="OpenGL/Scene/Scene.h" download>保存源文件</a><pre>#pragma once
+
+namespace birthday {
+constexpr float tableTop = -1.65f;
+constexpr float referencePitch = 16.f;
+
+void preparePortrait();
+void drawPortrait(float nodDegrees, float wristDegrees);
+void prepareRestaurant();
+void drawRestaurant();
+void prepareCake();
+void drawCake(float seconds, float flameSize, float secondsSinceBlow);
+}
+</pre></details><details><summary>OpenGL/源1.cpp</summary><a href="OpenGL/源1.cpp" download>保存源文件</a><pre>#include &quot;Scene/Renderer.h&quot;
+#include &lt;algorithm&gt;
+#include &lt;cmath&gt;
+#include &lt;cstdlib&gt;
+
+// Main program: window, keyboard and mouse controls.
+namespace {
+
+    using namespace birthday;
+
+    int windowWidth = 720;
+    int windowHeight = 880;
+
+    Shot currentShot = overview();
+    CandleState candle;
+
+    bool playing = true;
+    float tourTime = 0;
+    float previousTime = 0;
+
+    // Mouse control
+    bool dragging = false;
+    int lastMouseX = 0;
+    int lastMouseY = 0;
+
+    // Get elapsed time in seconds
+    float seconds()
+    {
+        return glutGet(GLUT_ELAPSED_TIME) * 0.001f;
+    }
+
+    // Keep yaw within 0~360 degrees
+    void normalizeYaw()
+    {
+        currentShot.yaw = std::fmod(currentShot.yaw, 360.0f);
+
+        if (currentShot.yaw &lt; 0.0f)
+            currentShot.yaw += 360.0f;
+    }
+
+    // Render scene
+    void display()
+    {
+        renderFrame(
+            windowWidth,
+            windowHeight,
+            currentShot,
+            poseAt(seconds(), candle)
+        );
+
+        glutSwapBuffers();
+    }
+
+    // Handle window resizing
+    void resize(int width, int height)
+    {
+        windowWidth = std::max(1, width);
+        windowHeight = std::max(1, height);
+
+        glutPostRedisplay();
+    }
+
+    // Automatic camera animation
+    void tick(int)
+    {
+        float now = seconds();
+
+        if (playing)
+        {
+            tourTime += now - previousTime;
+            currentShot = tourShot(tourTime);
+        }
+
+        previousTime = now;
+
+        glutPostRedisplay();
+        glutTimerFunc(33, tick, 0);
+    }
+
+    // Keyboard controls
+    void keyboard(unsigned char key, int, int)
+    {
+        switch (key)
+        {
+        case &#x27; &#x27;:
+            playing = !playing;
+
+            if (playing)
+                tourTime = 0;
+
+            previousTime = seconds();
+            break;
+
+        case &#x27;r&#x27;:
+        case &#x27;R&#x27;:
+            playing = false;
+            dragging = false;
+            tourTime = 0;
+            currentShot = overview();
+            break;
+
+        case &#x27;c&#x27;:
+        case &#x27;C&#x27;:
+            toggleCandle(candle, seconds());
+            break;
+
+        case 27:
+            std::exit(0);
+        }
+
+        glutPostRedisplay();
+    }
+
+    // Arrow key controls
+    void arrow(int key, int, int)
+    {
+        switch (key)
+        {
+        case GLUT_KEY_LEFT:
+            currentShot.yaw -= 4.0f;
+            break;
+
+        case GLUT_KEY_RIGHT:
+            currentShot.yaw += 4.0f;
+            break;
+
+        case GLUT_KEY_UP:
+            currentShot.distance -= 0.7f;
+            break;
+
+        case GLUT_KEY_DOWN:
+            currentShot.distance += 0.7f;
+            break;
+
+        default:
+            return;
+        }
+
+        playing = false;
+
+        normalizeYaw();
+
+        currentShot.distance =
+            std::clamp(currentShot.distance, 7.6f, 23.0f);
+
+        glutPostRedisplay();
+    }
+
+    // Mouse button control
+    void mouseButton(int button, int state, int x, int y)
+    {
+        if (button != GLUT_LEFT_BUTTON)
+            return;
+
+        if (state == GLUT_DOWN)
+        {
+            dragging = true;
+
+            // Stop automatic camera animation
+            playing = false;
+
+            lastMouseX = x;
+            lastMouseY = y;
+        }
+        else if (state == GLUT_UP)
+        {
+            dragging = false;
+        }
+    }
+
+    // Mouse movement: 360-degree camera rotation
+    void mouseMove(int x, int y)
+    {
+        if (!dragging)
+            return;
+
+        int dx = x - lastMouseX;
+        int dy = y - lastMouseY;
+
+        // Horizontal rotation
+        currentShot.yaw += dx * 0.5f;
+
+        // Vertical rotation
+        currentShot.pitch -= dy * 0.35f;
+
+        // Prevent camera flipping
+        currentShot.pitch =
+            std::clamp(currentShot.pitch, -78.0f, 78.0f);
+
+        // Allow continuous 360-degree rotation
+        normalizeYaw();
+
+        lastMouseX = x;
+        lastMouseY = y;
+
+        glutPostRedisplay();
+    }
+
+}
+
+// Program entry
+int main(int argc, char** argv)
+{
+    glutInit(&amp;argc, argv);
+
+    glutInitDisplayMode(
+        GLUT_RGB |
+        GLUT_DEPTH |
+        GLUT_DOUBLE
+    );
+
+    windowHeight =
+        std::clamp(glutGet(GLUT_SCREEN_HEIGHT) - 130, 420, 900);
+
+    windowWidth =
+        static_cast&lt;int&gt;(windowHeight * 0.84f);
+
+    glutInitWindowSize(windowWidth, windowHeight);
+
+    glutCreateWindow(&quot;CHU | Birthday Wish&quot;);
+
+    birthday::prepareScene();
+
+    previousTime = seconds();
+
+    // Register callbacks
+    glutDisplayFunc(display);
+    glutReshapeFunc(resize);
+
+    glutKeyboardFunc(keyboard);
+    glutSpecialFunc(arrow);
+
+    // Register mouse callbacks
+    glutMouseFunc(mouseButton);
+    glutMotionFunc(mouseMove);
+
+    glutTimerFunc(33, tick, 0);
+
+    glutMainLoop();
+
+    return 0;
+}</pre></details><details><summary>Unity/BirthdayAR/ArStartupStatus.cs</summary><a href="Unity/BirthdayAR/ArStartupStatus.cs" download>保存源文件</a><pre>using System.Collections;
+using UnityEngine;
+using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.Management;
+
+public sealed class ArStartupStatus : MonoBehaviour
+{
+    [SerializeField] ARSession session;
+    [SerializeField] GameObject arOrigin;
+    string message = &quot;Opening CHU Birthday AR...&quot;;
+
+    IEnumerator Start()
+    {
+        yield return new WaitForSecondsRealtime(1f);
+        message = &quot;Loading ARCore...&quot;;
+        Debug.Log(&quot;CHU AR startup: loading ARCore&quot;);
+        yield return null;
+
+        var manager = XRGeneralSettings.Instance?.Manager;
+        if (manager == null)
+        {
+            message = &quot;ARCore configuration is missing.&quot;;
+            yield break;
+        }
+
+        if (manager.activeLoader == null)
+            yield return manager.InitializeLoader();
+        if (manager.activeLoader == null)
+        {
+            message = &quot;ARCore could not start on this device.&quot;;
+            Debug.LogError(&quot;CHU AR startup: no active XR loader&quot;);
+            yield break;
+        }
+
+        message = &quot;Checking AR support on this phone...&quot;;
+        Debug.Log(&quot;CHU AR startup: checking availability&quot;);
+        var check = StartCoroutine(ARSession.CheckAvailability());
+        var deadline = Time.realtimeSinceStartup + 20f;
+        while (ARSession.state &lt;= ARSessionState.CheckingAvailability &amp;&amp; Time.realtimeSinceStartup &lt; deadline)
+            yield return null;
+
+        switch (ARSession.state)
+        {
+            case ARSessionState.NeedsInstall:
+                message = &quot;Update or install Google Play Services for AR, then reopen this app.&quot;;
+                break;
+            case ARSessionState.Unsupported:
+                message = &quot;ARCore reports that this phone or its installed AR service is unsupported.&quot;;
+                break;
+            case ARSessionState.Ready:
+                message = &quot;Starting the camera...&quot;;
+                Debug.Log(&quot;CHU AR startup: device ready&quot;);
+                yield return null;
+                manager.StartSubsystems();
+                arOrigin.SetActive(true);
+                session.enabled = true;
+                var trackingDeadline = Time.realtimeSinceStartup + 15f;
+                while (ARSession.state != ARSessionState.SessionTracking &amp;&amp;
+                       Time.realtimeSinceStartup &lt; trackingDeadline)
+                    yield return null;
+                message = ARSession.state == ARSessionState.SessionTracking
+                    ? null : &quot;AR is waiting for camera tracking. Allow camera access and aim at a bright surface.&quot;;
+                break;
+            default:
+                StopCoroutine(check);
+                message = &quot;The ARCore check did not finish. Reopen the app and verify the installed AR service.&quot;;
+                break;
+        }
+        Debug.Log(&quot;CHU AR startup state: &quot; + ARSession.state);
+    }
+
+    void OnGUI()
+    {
+        if (message == null)
+            return;
+        if (ARSession.state == ARSessionState.SessionTracking)
+        {
+            message = null;
+            return;
+        }
+        float width = Screen.width * 0.88f;
+        float height = Screen.height * 0.18f;
+        var box = new Rect(Screen.width * 0.06f, Screen.height * 0.07f, width, height);
+        var style = new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            wordWrap = true,
+            fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.width * 0.035f), 14, 42),
+            normal = { textColor = Color.white }
+        };
+        GUI.DrawTexture(box, Texture2D.blackTexture);
+        GUI.Label(new Rect(box.x + 12, box.y, box.width - 24, box.height), message, style);
+    }
+}
+</pre></details><details><summary>Unity/BirthdayAR/BuildArCompatibility.cs</summary><a href="Unity/BirthdayAR/BuildArCompatibility.cs" download>保存源文件</a><pre>using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEditor.XR.ARCore;
+using UnityEditor.XR.Management;
+using UnityEngine;
+using UnityEngine.XR.ARFoundation;
+
+public static class BuildArCompatibility
+{
+    const string OriginalScene = &quot;Assets/Scenes/CHU_AR.unity&quot;;
+    const string CompatibilityScene = &quot;Assets/Scenes/CHU_AR_Compatibility.unity&quot;;
+
+    public static void Run()
+    {
+        var source = EditorSceneManager.OpenScene(OriginalScene);
+        if (!EditorSceneManager.SaveScene(source, CompatibilityScene, true))
+            throw new BuildFailedException(&quot;Cannot create compatibility scene.&quot;);
+        var scene = EditorSceneManager.OpenScene(CompatibilityScene);
+
+        var session = Object.FindObjectsByType&lt;ARSession&gt;(FindObjectsSortMode.None).Single();
+        var origin = GameObject.Find(&quot;XR Origin (AR Rig)&quot;);
+        if (!origin)
+            throw new BuildFailedException(&quot;Cannot find the AR rig.&quot;);
+        session.enabled = false;
+        session.attemptUpdate = false;
+        origin.SetActive(false);
+        var startup = new GameObject(&quot;AR Startup Status&quot;).AddComponent&lt;ArStartupStatus&gt;();
+        var serialized = new SerializedObject(startup);
+        serialized.FindProperty(&quot;session&quot;).objectReferenceValue = session;
+        serialized.FindProperty(&quot;arOrigin&quot;).objectReferenceValue = origin;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+
+        var settings = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.Android);
+        settings.InitManagerOnStart = false;
+        EditorUtility.SetDirty(settings);
+        var coreSettings = AssetDatabase.LoadAssetAtPath&lt;ARCoreSettings&gt;(&quot;Assets/XR/Settings/AR Core Settings.asset&quot;);
+        coreSettings.requirement = ARCoreSettings.Requirement.Optional;
+        coreSettings.depth = ARCoreSettings.Requirement.Optional;
+        PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
+        PlayerSettings.Android.bundleVersionCode = 2;
+        PlayerSettings.bundleVersion = &quot;1.0.1&quot;;
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+
+        const string path = &quot;Build/CHU-Birthday-AR-Compatibility.apk&quot;;
+        Directory.CreateDirectory(&quot;Build&quot;);
+        var report = BuildPipeline.BuildPlayer(new[] { CompatibilityScene }, path, BuildTarget.Android, BuildOptions.None);
+        if (report.summary.result != BuildResult.Succeeded)
+            throw new BuildFailedException(&quot;Android compatibility build failed.&quot;);
+        Debug.Log(&quot;CHU compatibility APK built: &quot; + Path.GetFullPath(path));
+    }
+}
+</pre></details><details><summary>Unity/BirthdayAR/BuildChuAr.cs</summary><a href="Unity/BirthdayAR/BuildChuAr.cs" download>保存源文件</a><pre>using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
+
+public static class BuildChuAr
+{
+    const string SourceScene = &quot;Assets/Scenes/SampleScene.unity&quot;;
+    const string ArScene = &quot;Assets/Scenes/CHU_AR.unity&quot;;
+    const string AssetDirectory = &quot;Assets/CHU/&quot;;
+    const string PrefabPath = AssetDirectory + &quot;CHU Birthday.prefab&quot;;
+
+    public static void Run()
+    {
+        if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+            throw new BuildFailedException(&quot;Android must be the active build target.&quot;);
+
+        var sample = EditorSceneManager.OpenScene(SourceScene);
+        if (!EditorSceneManager.SaveScene(sample, ArScene, true))
+            throw new BuildFailedException(&quot;Could not create the CHU AR scene.&quot;);
+
+        var scene = EditorSceneManager.OpenScene(ArScene);
+        var spawner = UnityEngine.Object.FindObjectsByType&lt;ObjectSpawner&gt;(FindObjectsSortMode.None).Single();
+        var button = scene.GetRootGameObjects()
+            .SelectMany(root =&gt; root.GetComponentsInChildren&lt;Button&gt;(true))
+            .Single(item =&gt; item.name == &quot;Button (Cube)&quot;);
+
+        var prefab = CreatePrefab(spawner.objectPrefabs[0]);
+        spawner.objectPrefabs[0] = prefab;
+        spawner.spawnOptionIndex = 0;
+        spawner.applyRandomAngleAtSpawn = false;
+        EditorUtility.SetDirty(spawner);
+        var icon = button.GetComponentsInChildren&lt;Image&gt;(true).FirstOrDefault(item =&gt; item.name == &quot;ObjectIcon&quot;);
+        if (icon != null)
+        {
+            icon.sprite = CreateIcon();
+            icon.preserveAspect = true;
+            EditorUtility.SetDirty(icon);
+        }
+        button.name = &quot;Button (CHU Birthday)&quot;;
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene))
+            throw new BuildFailedException(&quot;Could not save the CHU AR scene.&quot;);
+
+        EditorBuildSettings.scenes = new[]
+        {
+            new EditorBuildSettingsScene(ArScene, true),
+            new EditorBuildSettingsScene(SourceScene, false)
+        };
+        PlayerSettings.productName = &quot;CHU Birthday AR&quot;;
+        PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, &quot;com.chu.birthdayar&quot;);
+        EditorUserBuildSettings.buildAppBundle = false;
+        EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
+        AssetDatabase.SaveAssets();
+        Verify();
+
+        const string apk = &quot;Build/CHU-Birthday-AR.apk&quot;;
+        Directory.CreateDirectory(&quot;Build&quot;);
+        var report = BuildPipeline.BuildPlayer(new[] { ArScene }, apk, BuildTarget.Android, BuildOptions.None);
+        if (report.summary.result != BuildResult.Succeeded)
+            throw new BuildFailedException(&quot;Android build failed. Check the build log.&quot;);
+        Debug.Log(&quot;CHU AR APK built: &quot; + Path.GetFullPath(apk));
+    }
+
+    static GameObject CreatePrefab(GameObject template)
+    {
+        var root = (GameObject)PrefabUtility.InstantiatePrefab(template);
+        PrefabUtility.UnpackPrefabInstance(root, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        root.name = &quot;CHU Birthday&quot;;
+
+        // Keep the template&#x27;s grab and placement components and replace its demo cube.
+        UnityEngine.Object.DestroyImmediate(root.transform.Find(&quot;Cube_COL&quot;).gameObject);
+        UnityEngine.Object.DestroyImmediate(root.transform.Find(&quot;Visuals&quot;).gameObject);
+
+        var artwork = new GameObject(&quot;Artwork&quot;).transform;
+        artwork.SetParent(root.transform, false);
+        artwork.localRotation = Quaternion.Euler(0, 180, 0);
+        artwork.localScale = Vector3.one * 0.095f;
+
+        var material = AssetDatabase.LoadAssetAtPath&lt;Material&gt;(AssetDirectory + &quot;Colors.mat&quot;);
+        if (!material)
+            throw new BuildFailedException(&quot;Missing vertex-color material.&quot;);
+        foreach (var name in new[] { &quot;Portrait&quot;, &quot;Cake&quot;, &quot;CHU&quot; })
+        {
+            var mesh = AssetDatabase.LoadAssetAtPath&lt;Mesh&gt;(AssetDirectory + name + &quot;.asset&quot;);
+            if (!mesh || mesh.GetIndexCount(0) == 0)
+                throw new BuildFailedException(&quot;Invalid model: &quot; + name);
+            var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            part.transform.SetParent(artwork, false);
+            part.GetComponent&lt;MeshFilter&gt;().sharedMesh = mesh;
+            part.GetComponent&lt;MeshRenderer&gt;().sharedMaterial = material;
+        }
+
+        var bounds = GetBounds(root);
+        artwork.localPosition = new Vector3(-bounds.center.x, -bounds.min.y + 0.003f, -bounds.center.z);
+        bounds = GetBounds(root);
+        var collider = root.AddComponent&lt;BoxCollider&gt;();
+        collider.center = bounds.center;
+        collider.size = bounds.size;
+        var result = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+        UnityEngine.Object.DestroyImmediate(root);
+        if (!result)
+            throw new BuildFailedException(&quot;Could not save the CHU Birthday prefab.&quot;);
+        return result;
+    }
+
+    static Bounds GetBounds(GameObject root)
+    {
+        var renderers = root.GetComponentsInChildren&lt;MeshRenderer&gt;();
+        var combined = renderers[0].bounds;
+        foreach (var renderer in renderers)
+            combined.Encapsulate(renderer.bounds);
+        return combined;
+    }
+
+    static Sprite CreateIcon()
+    {
+        const string path = AssetDirectory + &quot;CHU Menu Icon.png&quot;;
+        var letters = new[]
+        {
+            new[] {&quot;111&quot;, &quot;100&quot;, &quot;100&quot;, &quot;100&quot;, &quot;111&quot;},
+            new[] {&quot;101&quot;, &quot;101&quot;, &quot;111&quot;, &quot;101&quot;, &quot;101&quot;},
+            new[] {&quot;101&quot;, &quot;101&quot;, &quot;101&quot;, &quot;101&quot;, &quot;111&quot;}
+        };
+        var texture = new Texture2D(48, 24, TextureFormat.RGBA32, false);
+        texture.SetPixels32(new Color32[48 * 24]);
+        for (int letter = 0; letter &lt; letters.Length; letter++)
+        for (int row = 0; row &lt; 5; row++)
+        for (int col = 0; col &lt; 3; col++)
+        {
+            if (letters[letter][row][col] != &#x27;1&#x27;)
+                continue;
+            for (int x = 0; x &lt; 3; x++)
+            for (int y = 0; y &lt; 3; y++)
+                texture.SetPixel(7 + letter * 12 + col * 3 + x, 4 + (4 - row) * 3 + y, Color.white);
+        }
+        texture.Apply();
+        File.WriteAllBytes(path, texture.EncodeToPNG());
+        UnityEngine.Object.DestroyImmediate(texture);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Single;
+        importer.mipmapEnabled = false;
+        importer.filterMode = FilterMode.Point;
+        importer.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath&lt;Sprite&gt;(path);
+    }
+
+    static void Verify()
+    {
+        EditorSceneManager.OpenScene(ArScene);
+        var spawner = UnityEngine.Object.FindObjectsByType&lt;ObjectSpawner&gt;(FindObjectsSortMode.None).Single();
+        var prefab = spawner.objectPrefabs[0];
+        var meshes = prefab.GetComponentsInChildren&lt;MeshFilter&gt;();
+        if (spawner.spawnOptionIndex != 0 || meshes.Length != 3 ||
+            !meshes.Any(mesh =&gt; mesh.name == &quot;Portrait&quot;) || !meshes.Any(mesh =&gt; mesh.name == &quot;CHU&quot;))
+            throw new BuildFailedException(&quot;The AR spawner could not reload the birthday prefab.&quot;);
+        if (Mathf.Abs(prefab.GetComponent&lt;BoxCollider&gt;().bounds.size.y) &gt; 2)
+            throw new BuildFailedException(&quot;Model scale is invalid.&quot;);
+        Debug.Log(&quot;CHU AR verified: &quot; + string.Join(&quot;, &quot;, meshes.Select(mesh =&gt; mesh.name)));
+    }
+}
+</pre></details><details><summary>Unity/ViewerControls.cs</summary><a href="Unity/ViewerControls.cs" download>保存源文件</a><pre>using UnityEngine;
+using Google.XR.Cardboard;
+
+// Head rotation is handled by the XR pose driver on the camera.
+public class ViewerControls : MonoBehaviour
+{
+#if UNITY_ANDROID &amp;&amp; !UNITY_EDITOR
+    void Start()
+    {
+        Screen.sleepTimeout = SleepTimeout.NeverSleep;
+        if (!Api.HasDeviceParams()) Api.ScanDeviceParams();
+    }
+
+    void Update()
+    {
+        if (Api.IsGearButtonPressed) Api.ScanDeviceParams();
+        if (Api.IsCloseButtonPressed) Application.Quit();
+        if (Api.IsTriggerHeldPressed) Api.Recenter();
+        if (Api.HasNewDeviceParams()) Api.ReloadDeviceParams();
+        Api.UpdateScreenParams();
+    }
+#endif
+}
+</pre></details><details><summary>Unity/VR/Editor/BirthdayVrBuild.cs</summary><a href="Unity/VR/Editor/BirthdayVrBuild.cs" download>保存源文件</a><pre>using System;
+using System.IO;
+using System.Linq;
+using CardboardLoader = Google.XR.Cardboard.XRLoader;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEditor.XR.Management;
+using UnityEditor.XR.Management.Metadata;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.XR;
+using UnityEngine.Rendering;
+using UnityEngine.XR.Management;
+
+public static class BirthdayVrBuild
+{
+    const string ScenePath = &quot;Assets/CHU/Birthday.unity&quot;;
+    const string SettingsPath = &quot;Assets/CHU/CardboardProviders.asset&quot;;
+    const BuildTargetGroup Android = BuildTargetGroup.Android;
+
+    [MenuItem(&quot;CHU/Configure Cardboard VR&quot;)]
+    public static void Configure()
+    {
+        if (!Application.isBatchMode &amp;&amp; !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return;
+
+        var scene = EditorSceneManager.OpenScene(ScenePath);
+        var camera = Camera.main;
+        if (camera == null || GameObject.Find(&quot;Birthday Room/Portrait&quot;) == null ||
+            GameObject.Find(&quot;Birthday Room/CHU&quot;) == null)
+            throw new BuildFailedException(&quot;Birthday scene is missing its camera, portrait or name.&quot;);
+
+        var rig = GameObject.Find(&quot;Cardboard Player&quot;);
+        if (rig == null)
+        {
+            rig = new GameObject(&quot;Cardboard Player&quot;);
+            rig.transform.SetPositionAndRotation(camera.transform.position, camera.transform.rotation);
+            camera.transform.SetParent(rig.transform, true);
+        }
+
+        var tracking = camera.GetComponent&lt;TrackedPoseDriver&gt;() ??
+                       camera.gameObject.AddComponent&lt;TrackedPoseDriver&gt;();
+        tracking.trackingType = TrackedPoseDriver.TrackingType.RotationOnly;
+        tracking.updateType = TrackedPoseDriver.UpdateType.UpdateAndBeforeRender;
+        tracking.rotationInput = new InputActionProperty(
+            new InputAction(&quot;Head rotation&quot;, InputActionType.Value, &quot;&lt;XRHMD&gt;/centerEyeRotation&quot;));
+        if (!rig.TryGetComponent&lt;ViewerControls&gt;(out _))
+            rig.AddComponent&lt;ViewerControls&gt;();
+
+        var key = XRGeneralSettings.k_SettingsKey;
+        if (!EditorBuildSettings.TryGetConfigObject&lt;XRGeneralSettingsPerBuildTarget&gt;(key, out var targets) ||
+            targets == null)
+        {
+            targets = AssetDatabase.LoadAssetAtPath&lt;XRGeneralSettingsPerBuildTarget&gt;(SettingsPath);
+            if (targets == null)
+            {
+                targets = ScriptableObject.CreateInstance&lt;XRGeneralSettingsPerBuildTarget&gt;();
+                AssetDatabase.CreateAsset(targets, SettingsPath);
+            }
+            EditorBuildSettings.AddConfigObject(key, targets, true);
+        }
+        if (!targets.HasSettingsForBuildTarget(Android))
+            targets.CreateDefaultSettingsForBuildTarget(Android);
+        if (!targets.HasManagerSettingsForBuildTarget(Android))
+            targets.CreateDefaultManagerSettingsForBuildTarget(Android);
+
+        var settings = targets.SettingsForBuildTarget(Android);
+        var manager = targets.ManagerSettingsForBuildTarget(Android);
+        if (!manager.activeLoaders.Any(loader =&gt; loader is CardboardLoader))
+            XRPackageMetadataStore.AssignLoader(manager, typeof(CardboardLoader).FullName, Android);
+        if (!manager.activeLoaders.Any(loader =&gt; loader is CardboardLoader))
+            throw new BuildFailedException(&quot;Could not assign the Google Cardboard XR Loader.&quot;);
+        settings.InitManagerOnStart = true;
+        EditorUtility.SetDirty(settings);
+        EditorUtility.SetDirty(manager);
+        EditorUtility.SetDirty(targets);
+
+        PlayerSettings.productName = &quot;CHU Birthday VR&quot;;
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, &quot;com.chu.birthdayvr&quot;);
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+        PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
+        PlayerSettings.Android.optimizedFramePacing = false;
+        PlayerSettings.Android.forceInternetPermission = true;
+        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+        PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene))
+            throw new BuildFailedException(&quot;Could not save Birthday.unity.&quot;);
+        AssetDatabase.SaveAssets();
+        Debug.Log(&quot;CHU Cardboard configured: Birthday scene and Android XR Loader.&quot;);
+    }
+
+    [MenuItem(&quot;CHU/Build Android APK&quot;)]
+    public static void Build()
+    {
+        if (!BuildPipeline.IsBuildTargetSupported(Android, BuildTarget.Android))
+            throw new BuildFailedException(&quot;Install Android Build Support, SDK, NDK and OpenJDK in Unity Hub.&quot;);
+        if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+            throw new BuildFailedException(&quot;Switch the active platform to Android in File &gt; Build Profiles.&quot;);
+        EditorUserBuildSettings.buildAppBundle = false;
+        EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
+        const string output = &quot;Build/CHU-Birthday.apk&quot;;
+        Directory.CreateDirectory(Path.GetDirectoryName(output));
+        var result = BuildPipeline.BuildPlayer(new[] { ScenePath }, output, BuildTarget.Android, BuildOptions.None);
+        if (result.summary.result != BuildResult.Succeeded)
+            throw new BuildFailedException(&quot;Android build failed. See the first error in the Unity log.&quot;);
+        Debug.Log(&quot;CHU APK built: &quot; + Path.GetFullPath(output));
+    }
+}
+
+
+</pre></details><details><summary>Unity/VR/Editor/CardboardGradle.cs</summary><a href="Unity/VR/Editor/CardboardGradle.cs" download>保存源文件</a><pre>#if UNITY_ANDROID
+using UnityEditor.Android;
+using System.IO;
+
+// Apply Google&#x27;s Cardboard dependencies to Unity&#x27;s generated Android project.
+public class CardboardGradle : IPostGenerateGradleAndroidProject
+{
+    public int callbackOrder =&gt; 100;
+
+    public void OnPostGenerateGradleAndroidProject(string library)
+    {
+        string gradle = Path.Combine(library, &quot;build.gradle&quot;);
+        if (!File.ReadAllText(gradle).Contains(&quot;// CHU Cardboard&quot;))
+            File.AppendAllText(gradle, @&quot;
+// CHU Cardboard
+dependencies {
+    implementation &#x27;androidx.appcompat:appcompat:1.6.1&#x27;
+    implementation &#x27;com.google.android.gms:play-services-vision:20.1.3&#x27;
+    implementation &#x27;com.google.android.material:material:1.12.0&#x27;
+    implementation &#x27;com.google.protobuf:protobuf-javalite:3.19.4&#x27;
+}
+&quot;);
+        string properties = Path.Combine(library, &quot;..&quot;, &quot;gradle.properties&quot;);
+        if (!File.Exists(properties) || !File.ReadAllText(properties).Contains(&quot;# CHU Cardboard&quot;))
+            File.AppendAllText(properties, &quot;\n# CHU Cardboard\nandroid.useAndroidX=true\nandroid.enableJetifier=true\n&quot;);
+    }
+}
+#endif
+</pre></details><details><summary>Unity/VuforiaAR/BirthdayImageTracking.cs</summary><a href="Unity/VuforiaAR/BirthdayImageTracking.cs" download>保存源文件</a><pre>using UnityEngine;
+using UnityEngine.InputSystem;
+using Vuforia;
+
+public sealed class BirthdayImageTracking : MonoBehaviour
+{
+    [SerializeField] Texture2D marker;
+    [SerializeField] GameObject artwork;
+    [SerializeField, Min(0.01f)] float markerWidthMetres = 0.15f;
+
+    VuforiaApplication application;
+    ObserverBehaviour observer;
+    string prompt = &quot;Starting camera...&quot;;
+    static readonly string[] CardModes = { &quot;Upright card&quot;, &quot;Flat card&quot; };
+    int cardMode;
+    bool wasTracked;
+    bool needsAlignment;
+
+    void Awake()
+    {
+        artwork.SetActive(false);
+        application = VuforiaApplication.Instance;
+        application.OnVuforiaStarted += StartImageTracking;
+    }
+
+    void StartImageTracking()
+    {
+        if (observer != null)
+            return;
+
+        observer = VuforiaBehaviour.Instance.ObserverFactory.CreateImageTarget(
+            marker, markerWidthMetres, &quot;CHU Birthday Card&quot;);
+        if (observer == null)
+        {
+            prompt = &quot;The CHU tracking image could not be loaded.&quot;;
+            return;
+        }
+
+        artwork.transform.SetParent(observer.transform, false);
+        observer.OnTargetStatusChanged += ShowTrackedArtwork;
+        ShowTrackedArtwork(observer, observer.TargetStatus);
+    }
+
+    void ShowTrackedArtwork(ObserverBehaviour target, TargetStatus status)
+    {
+        bool tracked = status.Status == Status.TRACKED;
+        if (!tracked)
+        {
+            artwork.SetActive(false);
+            prompt = &quot;Point the camera at the CHU birthday card&quot;;
+        }
+        needsAlignment = tracked &amp;&amp; (!wasTracked || needsAlignment);
+        wasTracked = tracked;
+    }
+
+    void LateUpdate()
+    {
+        ReadCardMode();
+        if (!needsAlignment || observer == null)
+            return;
+
+        // Use the card and camera poses after Vuforia has updated them for this frame.
+        AlignArtwork(observer.transform);
+        artwork.SetActive(true);
+        prompt = null;
+        needsAlignment = false;
+    }
+
+    void ReadCardMode()
+    {
+        var pointer = Pointer.current;
+        if (pointer == null || !pointer.press.wasPressedThisFrame)
+            return;
+
+        var menu = CardMenu(Screen.safeArea);
+        Vector2 point = pointer.position.ReadValue();
+        point.y = Screen.height - point.y;
+        if (!menu.Contains(point))
+            return;
+
+        int selected = point.x &lt; menu.center.x ? 0 : 1;
+        if (selected == cardMode)
+            return;
+        cardMode = selected;
+        needsAlignment = wasTracked;
+    }
+
+    void AlignArtwork(Transform card)
+    {
+        Vector3 viewer = transform.position - card.position;
+        Vector3 normal = card.up;
+        if (Vector3.Dot(normal, viewer) &lt; 0f)
+            normal = -normal;
+
+        Vector3 screenUp = Vector3.ProjectOnPlane(transform.up, normal);
+        if (screenUp.sqrMagnitude &lt; 0.01f)
+            screenUp = card.forward;
+
+        if (cardMode == 0)
+        {
+            Vector3 up = screenUp.normalized;
+            artwork.transform.SetPositionAndRotation(
+                card.position + normal * 0.04f - up * 0.075f,
+                Quaternion.LookRotation(normal, up));
+            artwork.transform.localScale = Vector3.one * 0.8f;
+            return;
+        }
+
+        Vector3 facing = Vector3.ProjectOnPlane(viewer, normal);
+        if (facing.sqrMagnitude &lt; 0.0025f)
+            facing = -screenUp;
+        artwork.transform.SetPositionAndRotation(
+            card.position + normal * 0.003f, Quaternion.LookRotation(facing, normal));
+        artwork.transform.localScale = Vector3.one;
+    }
+
+    void OnDestroy()
+    {
+        if (application != null)
+            application.OnVuforiaStarted -= StartImageTracking;
+        if (observer != null)
+            observer.OnTargetStatusChanged -= ShowTrackedArtwork;
+    }
+
+    void OnGUI()
+    {
+        var safeArea = Screen.safeArea;
+        int fontSize = Mathf.Max(14, Mathf.RoundToInt(safeArea.width * 0.037f));
+        var buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = fontSize };
+        GUI.Toolbar(CardMenu(safeArea), cardMode, CardModes, buttonStyle);
+
+        if (prompt == null)
+            return;
+
+        var bar = new Rect(safeArea.x + safeArea.width * 0.05f,
+            Screen.height - safeArea.yMin - safeArea.height * 0.13f,
+            safeArea.width * 0.9f, safeArea.height * 0.085f);
+        var style = new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            wordWrap = true,
+            fontSize = fontSize,
+            normal = { textColor = Color.white }
+        };
+        GUI.DrawTexture(bar, Texture2D.blackTexture);
+        GUI.Label(bar, prompt, style);
+    }
+
+    static Rect CardMenu(Rect safeArea)
+    {
+        return new Rect(safeArea.x + safeArea.width * 0.05f,
+            Screen.height - safeArea.yMax + safeArea.height * 0.025f,
+            safeArea.width * 0.9f, safeArea.height * 0.05f);
+    }
+}
+</pre></details><details><summary>Unity/VuforiaAR/BuildBirthdayVuforia.cs</summary><a href="Unity/VuforiaAR/BuildBirthdayVuforia.cs" download>保存源文件</a><pre>using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+public static class BuildBirthdayVuforia
+{
+    const string AssetFolder = &quot;Assets/CHU/&quot;;
+    const string ScenePath = &quot;Assets/Scenes/CHU_Birthday_Vuforia.unity&quot;;
+
+    public static void Run()
+    {
+        PrepareScene();
+        ConfigureAndroid();
+        Directory.CreateDirectory(&quot;Build&quot;);
+        var report = BuildPipeline.BuildPlayer(new[] { ScenePath },
+            &quot;Build/CHU-Birthday-Vuforia-1.0.1.apk&quot;, BuildTarget.Android, BuildOptions.None);
+        if (report.summary.result != BuildResult.Succeeded)
+            throw new BuildFailedException(&quot;CHU Android build did not succeed.&quot;);
+    }
+
+    static void PrepareScene()
+    {
+        var scene = EditorSceneManager.OpenScene(&quot;Assets/Scenes/SampleScene.unity&quot;);
+        var arCamera = scene.GetRootGameObjects().Single(obj =&gt; obj.name == &quot;ARCamera&quot;);
+        foreach (var root in scene.GetRootGameObjects())
+        {
+            if (root != arCamera &amp;&amp; root.GetComponent&lt;Camera&gt;())
+                root.SetActive(false);
+        }
+
+        arCamera.GetComponent&lt;Camera&gt;().nearClipPlane = 0.015f;
+        var artwork = CreateArtwork();
+        var tracking = arCamera.AddComponent&lt;BirthdayImageTracking&gt;();
+        var settings = new SerializedObject(tracking);
+        settings.FindProperty(&quot;marker&quot;).objectReferenceValue = ImportMarker();
+        settings.FindProperty(&quot;artwork&quot;).objectReferenceValue = artwork;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        artwork.SetActive(false);
+
+        var configuration = AssetDatabase.LoadMainAssetAtPath(&quot;Assets/Resources/VuforiaConfiguration.asset&quot;);
+        var vuforia = new SerializedObject(configuration);
+        vuforia.FindProperty(&quot;deviceTracker.autoStartTracker&quot;).boolValue = false;
+        vuforia.FindProperty(&quot;deviceTracker.arcoreRequirement&quot;).intValue = 0;
+        vuforia.FindProperty(&quot;deviceTracker.autoImportArcore&quot;).boolValue = false;
+        vuforia.ApplyModifiedPropertiesWithoutUndo();
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene, ScenePath))
+            throw new BuildFailedException(&quot;Unable to save the Vuforia scene.&quot;);
+        AssetDatabase.SaveAssets();
+    }
+
+    static Texture2D ImportMarker()
+    {
+        const string path = AssetFolder + &quot;CHU-AR-Target.png&quot;;
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.isReadable = true;
+        importer.mipmapEnabled = false;
+        importer.npotScale = TextureImporterNPOTScale.None;
+        importer.textureCompression = TextureImporterCompression.Uncompressed;
+        importer.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath&lt;Texture2D&gt;(path);
+    }
+
+    static GameObject CreateArtwork()
+    {
+        var root = new GameObject(&quot;CHU Birthday&quot;);
+        var artwork = new GameObject(&quot;Artwork&quot;);
+        artwork.transform.SetParent(root.transform, false);
+        artwork.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        var material = AssetDatabase.LoadAssetAtPath&lt;Material&gt;(AssetFolder + &quot;Colors.mat&quot;);
+        var bounds = new Bounds();
+        bool first = true;
+        foreach (string name in new[] { &quot;Portrait&quot;, &quot;Cake&quot;, &quot;CHU&quot; })
+        {
+            var part = new GameObject(name);
+            part.transform.SetParent(artwork.transform, false);
+            part.AddComponent&lt;MeshFilter&gt;().sharedMesh =
+                AssetDatabase.LoadAssetAtPath&lt;Mesh&gt;(AssetFolder + name + &quot;.asset&quot;);
+            var renderer = part.AddComponent&lt;MeshRenderer&gt;();
+            renderer.sharedMaterial = material;
+            if (first)
+                bounds = renderer.bounds;
+            else
+                bounds.Encapsulate(renderer.bounds);
+            first = false;
+        }
+
+        float scale = 0.22f / bounds.size.y;
+        artwork.transform.localScale = Vector3.one * scale;
+        artwork.transform.localPosition =
+            new Vector3(-bounds.center.x, -bounds.min.y, -bounds.center.z) * scale;
+        return root;
+    }
+
+    static void ConfigureAndroid()
+    {
+        PlayerSettings.productName = &quot;CHU Birthday Image AR&quot;;
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, &quot;com.chu.birthdayimagear&quot;);
+        PlayerSettings.bundleVersion = &quot;1.0.1&quot;;
+        PlayerSettings.Android.bundleVersionCode = 2;
+        PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
+        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel29;
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+        EditorUserBuildSettings.buildAppBundle = false;
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        AssetDatabase.SaveAssets();
+    }
+}
+</pre></details>
