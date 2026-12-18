@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Smart Compression Assessment - Test your knowledge on digital media compression">
+    <meta name="keywords" content="assessment, test, digital media, compression, learning">
+    <meta name="author" content="2025EBU6305G14">
+    <text y='.9em' font-size='90'>🎮</text></svg>">
+    <title>Learning Games - Smart Compression Assessment</title>
+
+    
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/test.css">
+
+    <style>
+        /* Logo styles to match community page */
+        .nav-logo{
+            display:flex;
+            align-items:center;
+            gap:10px;
+            text-decoration:none;
+        }
+        
+        .logo-icon{
+            font-size:2rem;
+        }
+        
+        .logo-text{
+            font-size:1.5rem;
+            font-weight:700;
+            color:#6366f1;
+        }
+        
+        .logo-text .highlight{
+            color:#111827;
+        }
+
+        .top-tools{
+            width:100%;
+            background:var(--secondary-color);
+            border-bottom:1px solid #e2e8f0;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            padding:14px 30px;
+            position:sticky;
+            top: 80px;
+            z-index:999;
+        }
+
+        .breadcrumb{
+            font-size:14px;
+            font-weight:600;
+            color:#64748b;
+        }
+
+        .breadcrumb span{
+            margin:0 8px;
+        }
+
+        .community-tools-row{
+            display:flex;
+            gap:8px;
+            align-items:center;
+        }
+
+        .tool-btn,
+        .mode-btn,
+        .dark-btn{
+            padding:10px 16px;
+            border:none;
+            border-radius:12px;
+            background:#fff;
+            box-shadow:0 2px 8px rgba(0,0,0,.06);
+            cursor:pointer;
+            font-weight:600;
+            transition:.25s;
+        }
+
+        .tool-btn:hover,
+        .mode-btn:hover,
+        .dark-btn:hover{
+            transform:translateY(-2px);
+        }
+
+        .mode-btn{
+            background:linear-gradient(135deg,#ffe082,#ffca28);
+        }
+
+        .font-btn{
+            width:48px;
+            white-space:nowrap;
+            text-align:center;
+        }
+
+        body.dark .top-tools{
+            background:#0f172a;
+            border-color:#1e293b;
+        }
+
+        body.dark .breadcrumb{
+            color:#94a3b8;
+        }
+
+        body.dark .tool-btn{
+            background:#1e293b;
+            color:#fff;
+        }
+
+        .nav-link.active {
+            background:#f8fafc;
+            color:#6366f1 !important;
+        }
+
+        @media(max-width:768px){
+            .top-tools{
+                flex-wrap:wrap;
+                gap:10px;
+                padding:14px 15px;
+                justify-content:center;
+            }
+            .breadcrumb{
+                width:100%;
+                text-align:center;
+            }
+            .community-tools-row{
+                flex-wrap:wrap;
+                justify-content:center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header class="header" id="header">
+    <nav class="nav container">
+        <a href="homepage.html" class="nav-logo">
+            <span class="logo-icon">🎮</span>
+            <span class="logo-text">Learning<span class="highlight">Games</span></span>
+        </a>
+
+        <div class="nav-menu" id="nav-menu">
+            <ul class="nav-list">
+                <li class="nav-item">
+                    <a href="homepage.html" class="nav-link">
+                        <span class="nav-icon">🏠</span>
+                        Home
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="learning.html" class="nav-link">
+                        <span class="nav-icon">📚</span>
+                        Learning
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="games.html" class="nav-link">
+                        <span class="nav-icon">🎯</span>
+                        Games
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="test.html" class="nav-link active">
+                        <span class="nav-icon">📝</span>
+                        Tests
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="homepage.html" class="nav-link">
+                        <span class="nav-icon">👥</span>
+                        Community
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+    </nav>
+</header>
+
+<div class="top-tools">
+    <div class="breadcrumb" id="breadcrumb">
+        <span id="breadcrumbText">Home > Tests > Smart Compression Assessment</span>
+    </div>
+
+    <div class="community-tools-row">
+        <button class="tool-btn" onclick="switchLang()" id="langBtn">
+            中文
+        </button>
+
+        <button class="tool-btn font-btn" onclick="changeFont(-1)">
+            A-
+        </button>
+
+        <button class="tool-btn font-btn" onclick="changeFont(0)">
+            A
+        </button>
+
+        <button class="tool-btn font-btn" onclick="changeFont(1)">
+            A+
+        </button>
+
+        <button class="mode-btn" onclick="switchVersion()" id="modeBtn">
+            👶 Kids Mode
+        </button>
+
+        <button class="dark-btn" onclick="toggleDarkMode()">
+            🌙
+        </button>
+    </div>
+</div>
+
+<main>
+    <section class="screen-card intro-card" id="introScreen">
+        <div class="intro-hero">
+            <span class="hero-badge" id="heroBadge">Smart Compression Assessment</span>
+            <h1 id="introTitle">Smart Compression Assessment</h1>
+            <p id="introDescription">
+                This version combines adaptive testing, visual artifact recognition, corrective micro-learning, and personalised learning feedback.
+            </p>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-item">
+                <h3 id="infoTitle1">Adaptive Path</h3>
+                <p id="infoText1">Diagnostic questions route each learner to a suitable level.</p>
+            </div>
+            <div class="info-item">
+                <h3 id="infoTitle2">Visual Judgement</h3>
+                <p id="infoText2">Learners compare compression examples and identify artifacts.</p>
+            </div>
+            <div class="info-item">
+                <h3 id="infoTitle3">Micro Follow-up</h3>
+                <p id="infoText3">Wrong answers trigger corrective follow-up questions.</p>
+            </div>
+            <div class="info-item">
+                <h3 id="infoTitle4">Learning Report</h3>
+                <p id="infoText4">The result page shows strengths, weaknesses, and review advice.</p>
+            </div>
+        </div>
+
+        <div class="resume-box hidden" id="resumeBox">
+            <p id="resumeText">You have an unfinished assessment session.</p>
+            <div class="resume-actions">
+                <button class="btn btn-secondary" id="resumeQuizBtn" type="button">Continue Previous Session</button>
+                <button class="btn btn-secondary" id="clearProgressBtn" type="button">Clear Saved Progress</button>
+            </div>
+        </div>
+
+        <div class="start-actions">
+            <button class="btn btn-primary" id="startQuizBtn" type="button">Start Assessment</button>
+            <a href="learning.html" class="btn btn-secondary" id="goLearningBtn">Go to Learning Page</a>
+        </div>
+    </section>
+
+    <section class="quiz-wrapper hidden" id="quizScreen">
+        <div class="route-banner">
+            <span class="route-badge" id="routeBadge">Diagnostic Route</span>
+            <span class="route-description" id="routeDescription">The system is currently diagnosing your level.</span>
+        </div>
+
+        <div class="progress-header">
+            <span id="progressLabel">Progress</span>
+            <span id="progressCount">1 / 6</span>
+        </div>
+
+        <div
+            class="progress-bar"
+            id="progressTrack"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            aria-label="Assessment progress"
+        >
+            <div class="progress" id="progressBar"></div>
+        </div>
+
+        <div class="question-card">
+            <div class="question-top">
+                <span class="difficulty-badge" id="difficultyBadge">Diagnostic</span>
+                <span class="question-number" id="questionNumberText">Question 1 of 6</span>
+            </div>
+
+            <h2 id="questionTitle">Question title</h2>
+            <p class="question-prompt" id="questionPrompt">Question prompt</p>
+            <p class="visual-hint hidden" id="visualHint">Observe the samples carefully before choosing.</p>
+
+            <div class="status-message hidden" id="statusMessage" aria-live="polite"></div>
+
+            <div class="visual-zone hidden" id="visualZone"></div>
+
+            <div class="options" id="optionsContainer"></div>
+
+            <button class="btn btn-primary submit-btn" id="submitBtn" type="button">Submit Answer</button>
+        </div>
+
+        <div class="feedback-card" id="feedbackCard" aria-live="polite">
+            <h3 id="feedbackTitle"></h3>
+            <p id="feedbackText"></p>
+        </div>
+
+        <div class="follow-up-card hidden" id="followUpCard">
+            <span class="mini-badge" id="followUpBadge">Micro Follow-up</span>
+            <h3 id="followUpTitle">Follow-up Question</h3>
+            <p id="followUpPrompt">Follow-up prompt</p>
+
+            <div class="follow-up-options" id="followUpOptions"></div>
+
+            <button class="btn btn-secondary" id="submitFollowUpBtn" type="button">Submit Follow-up</button>
+
+            <div class="follow-up-feedback hidden" id="followUpFeedback">
+                <h4 id="followUpFeedbackTitle"></h4>
+                <p id="followUpFeedbackText"></p>
+            </div>
+        </div>
+
+        <div class="navigation-buttons">
+            <button class="btn btn-secondary" id="prevBtn" type="button">Previous Question</button>
+            <button class="btn btn-primary" id="nextBtn" type="button">Next Question</button>
+        </div>
+    </section>
+
+    <section class="hidden" id="resultScreen">
+        <div class="result-card show">
+            <div class="result-header">
+                <span class="route-badge" id="resultRouteBadge">Adaptive Route</span>
+                <span class="learner-tag" id="learnerTag">Compression Explorer</span>
+            </div>
+
+            <h2 id="resultTitle">Final Learning Report</h2>
+            <p id="resultSubtitle">You have completed the smart compression assessment.</p>
+
+            <div class="score-text" id="scoreText">0 / 0</div>
+            <p id="percentageText">Your score is 0%</p>
+            <p id="performanceText">Performance summary</p>
+
+            <div class="summary-box">
+                <h3 id="routeSummaryTitle">Route Summary</h3>
+                <div class="summary-grid" id="routeSummaryGrid"></div>
+            </div>
+
+            <div class="profile-box">
+                <h3 id="profileTitle">Capability Profile</h3>
+                <div class="profile-grid" id="profileGrid"></div>
+            </div>
+
+            <div class="suggestions-box">
+                <h3 id="suggestionsTitle">Recommended Next Steps</h3>
+                <ul id="suggestionsList"></ul>
+            </div>
+
+            <div class="result-actions">
+                <button class="btn btn-primary" id="retryWrongBtn" type="button">Retry Wrong Questions Only</button>
+                <button class="btn btn-secondary" id="restartAssessmentBtn" type="button">Restart Full Assessment</button>
+                <a href="learning.html" class="btn btn-secondary" id="reviewLearningBtn">Review Learning Page</a>
+            </div>
+
+            <div class="review-box">
+                <h3 id="reviewTitle">Targeted Review: Questions to Revisit</h3>
+                <div id="wrongAnswersList"></div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="modern-footer">
+    <p>
+        🎮 <strong>Learning with Games</strong> |
+        A Frontend Web Project
+    </p>
+
+    <p>
+        © 2026 Queen Mary University of London
+        - Developed by Group 14
+    </p>
+</footer>
+
+<script src="js/test.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Image Compression - Kids Mode</title>
+  <link rel="stylesheet" href="./games_kids.css">
+</head>
+<body>
+
+<header>
+  <div class="logo" data-i18n="logo">🎈 Let's Discover! </div>
+  <a href="games.html" class="back-btn" data-i18n="back">⬅️ professional ver.</a>
+</header>
+
+<div class="top-tools">
+  <button class="tool-btn" onclick="switchLang()" id="langBtn">中文</button>
+  <button class="tool-btn font-btn" onclick="changeFont(-1)">A-</button>
+  <button class="tool-btn font-btn" onclick="changeFont(0)">A</button>
+  <button class="tool-btn font-btn" onclick="changeFont(1)">A+</button>
+  <button class="dark-btn" onclick="toggleDarkMode()">🌙</button>
+</div>
+
+<div class="container">
+  <h1 data-i18n="title">✨ Magical Compression</h1>
+  <p class="subtitle" data-i18n="subtitle">Slide the block️</p>
+
+  <div class="game-board">
+
+    <div class="status-area">
+      <div class="status-box" style="text-align: center;">
+        <span style="color: #576574;" data-i18n="how-looks">How it looks 👁️</span>
+        <span class="emoji-display" id="face-emoji">🤩</span>
+      </div>
+
+      <div class="mascot-container">
+        <span style="color: #576574;" data-i18n="weight">File Weight ⚖️</span>
+        <span class="mascot-emoji mascot-crushed" id="mascot">🐘</span>
+        <div class="size-badge" id="size-text">100%</div>
+      </div>
+    </div>
+
+    <div class="canvas-container">
+      <div class="upload-ui" id="upload-ui" style="text-align: center; padding: 20px; display: flex; flex-direction: column; align-items: center;">
+
+        <div style="margin-bottom: 15px; color: #2c3e50; font-weight: bold;" data-i18n="upload-title">📸 upload a pic!</div>
+
+        <label for="imageLoader" style="display: inline-block; background-color: #3498db; color: white; padding: 10px 24px; border-radius: 8px; cursor: pointer; font-weight: bold; box-shadow: 0 4px 6px rgba(52, 152, 219, 0.3); transition: transform 0.1s; margin-bottom: 8px;" data-i18n="btn-choose">
+          📂 Choose File
+        </label>
+        <input type="file" id="imageLoader" accept="image/*" style="display: none;" onchange="document.getElementById('file-name-display').innerText = this.files[0] ? this.files[0].name : i18nKids[currentLang]['no-file']">
+
+        <div id="file-name-display" style="color: #95a5a6; margin-bottom: 25px;" data-i18n="no-file">No file chosen</div>
+
+        <div class="privacy-box" style="background: #e8f8f5; border: 2px dashed #a3e4d7; border-radius: 12px; padding: 10px 15px; display: inline-block; max-width: 80%; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+          <div style="color: #16a085; font-weight: bold; margin-bottom: 4px;" data-i18n="safe-title">
+            🛡️ Super Safe & Secret!
+          </div>
+          <div style="color: #2ecc71; line-height: 1.4;" data-i18n="safe-desc">
+            Your picture never leaves your computer. No one else can see it! 🤫
+          </div>
+        </div>
+
+      </div>
+      <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <div class="magic-slider-container">
+      <div class="slider-labels">
+        <span data-i18n="slider-tiny">📦 Tiny Size (Blurry)</span>
+        <span data-i18n="slider-best">🌟 Best Quality (Heavy)</span>
+      </div>
+      <input type="range" id="magicSlider" min="1" max="100" value="100">
+    </div>
+
+  </div>
+</div>
+
+<script src="./games_kids.js"></script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learning with Games - Introduction to Compression</title>
+
+  
+  <link rel="stylesheet" href="learning.css">
+</head>
+<body>
+
+<div id="scroll-progress-bar"></div>
+
+<header class="header" id="header">
+  <nav class="nav container">
+    <a href="homepage.html" class="nav-logo">
+      <span class="logo-icon">🎮</span>
+      <span class="logo-text">Learning<span class="highlight">Games</span></span>
+    </a>
+
+    <div class="nav-menu" id="nav-menu">
+      <ul class="nav-list">
+        <li class="nav-item">
+          <a href="homepage.html" class="nav-link">
+            <span class="nav-icon">🏠</span><span class="en">Home</span><span class="zh">首页</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="learning.html" class="nav-link active">
+            <span class="nav-icon">📚</span><span class="en">Learning</span><span class="zh">学习区</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="games.html" class="nav-link">
+            <span class="nav-icon">🎯</span><span class="en">Games</span><span class="zh">游戏区</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="test.html" class="nav-link">
+            <span class="nav-icon">📝</span><span class="en">Tests</span><span class="zh">测验</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="homepage.html" class="nav-link">
+            <span class="nav-icon">👥</span><span class="en">Community</span><span class="zh">社区</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<div class="container learning-container">
+
+  <div class="top-tools">
+    <div class="container" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+
+      <div class="breadcrumbs" style="margin-bottom: 0;">
+        <span class="en"><a href="homepage.html">Home</a> &gt; <a href="learning.html">Learning</a> &gt; Introduction</span>
+        <span class="zh"><a href="homepage.html">首页</a> &gt; <a href="learning.html">学习区</a> &gt; 简介</span>
+      </div>
+
+      <div class="tools-right">
+        <button class="tool-btn" id="btn-lang-toggle">中文</button>
+
+        <div class="font-group">
+          <button class="tool-btn" id="btn-font-minus">A-</button>
+          <button class="tool-btn active" id="btn-font-normal">A</button>
+          <button class="tool-btn" id="btn-font-plus">A+</button>
+        </div>
+
+        <button class="mode-btn" id="btn-mode-toggle">👶 Kids Mode</button>
+        <button class="tool-btn" id="btn-contrast-toggle">🌙</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="main-layout">
+
+    <aside>
+      <h3 class="en">Topics</h3>
+      <h3 class="zh">课程主题</h3>
+      <ul>
+        <li class="active"><a href="learning.html"><span class="en">Introduction to Compression</span><span class="zh">1. 压缩技术简介</span></a></li>
+        <li><a href="lossy.html"><span class="en">Lossy vs. Lossless</span><span class="zh">2. 有损与无损压缩</span></a></li>
+        <li><a href="image-techniques.html"><span class="en">Image Compression Techniques</span><span class="zh">3. 图像压缩技术</span></a></li>
+        <li><a href="video.html"><span class="en">Video Compression</span><span class="zh">4. 视频压缩</span></a></li>
+        <li><a href="audio.html"><span class="en">Audio Compression</span><span class="zh">5. 音频压缩</span></a></li>
+      </ul>
+    </aside>
+
+    <main>
+
+      <h2 class="en">Introduction to Compression</h2>
+      <h2 class="zh">数据压缩技术简介</h2>
+
+      <div class="pro-content">
+        <p class="en">In computer science, data compression (or source coding) is the process of encoding information using fewer bits than the original representation. It relies heavily on the principles of <strong>Information Theory</strong>, established by Claude Shannon in 1948.</p>
+        <p class="zh">在计算机科学中，数据压缩（或信源编码）是使用比原始表示更少的比特数对信息进行编码的过程。它严重依赖于克劳德·香农在1948年建立的<strong>信息论</strong>原理。</p>
+
+        <p class="en">The core idea is to exploit <strong>statistical redundancy</strong>. If certain data patterns repeat frequently, they can be represented by shorter codes. The theoretical limit of how much data can be compressed without losing information is determined by its <strong>Entropy</strong> (the average unpredictability in a random variable).</p>
+        <p class="zh">其核心思想是利用<strong>统计冗余</strong>。如果某些数据模式频繁重复，就可以用更短的代号来表示它们。在不丢失信息的情况下，数据压缩的理论极限是由其<strong>熵（Entropy）</strong>（随机变量的平均不可预测性）决定的。</p>
+
+        <details class="deep-dive-box">
+          <summary>
+            <span class="en">🔬 Deep Dive: Shannon's Source Coding Theorem</span>
+            <span class="zh">🔬 深度探索：香农信源编码定理</span>
+          </summary>
+          <div class="details-content">
+            <p class="en">Shannon's theorem states that it is impossible to compress the data such that the coding rate is less than the Shannon entropy of the source, without it being virtually certain that information will be lost. This sets the fundamental mathematical boundary for all lossless compression algorithms (like ZIP or FLAC).</p>
+            <p class="zh">香农定理指出，如果编码率低于信源的香农熵，就不可能在不丢失信息的情况下压缩数据。这为所有无损压缩算法（如ZIP或FLAC）设定了不可逾越的数学边界。</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="kids-content">
+        <p class="en">Imagine packing for a magical holiday! 🧳 You want to fit all your favorite toys into one small suitcase. <strong>Compression</strong> is like magically shrinking your stuff so it all fits perfectly, making your bag super light to carry! ✨</p>
+        <p class="zh">想象一下为一次神奇的假期打包行李！🧳 你想把所有喜欢的玩具都塞进一个小手提箱里。<strong>压缩</strong>就像用魔法缩小你的东西，让它们完美地装进去，让你的包拿起来超级轻！✨</p>
+
+        <p class="en">When you get to your hotel, you just use the magic wand again to un-shrink them, and everything is exactly as you left it!</p>
+        <p class="zh">等你到了酒店，你再用魔杖把它们恢复原状，一切都和原来一模一样！</p>
+      </div>
+
+      <h3 class="en">Why is Compression Important?</h3>
+      <h3 class="zh">为什么压缩技术如此重要？</h3>
+      <div class="pro-content">
+        <ul>
+          <li><span class="en"><strong>Bandwidth Optimization:</strong> Speeding up data transmission over TCP/IP networks.</span><span class="zh"><strong>带宽优化：</strong> 加快TCP/IP网络上的数据传输速度。</span></li>
+          <li><span class="en"><strong>Storage Efficiency:</strong> Reducing the physical footprint on SSDs and cloud server farms.</span><span class="zh"><strong>存储效率：</strong> 减少固态硬盘和云端服务器集群的物理空间占用。</span></li>
+        </ul>
+      </div>
+      <div class="kids-content">
+        <ul>
+          <li><span class="en">📱 It saves space on your iPad so you can download more games!</span><span class="zh">📱 它能节省 iPad 上的空间，这样你就可以下载更多游戏啦！</span></li>
+          <li><span class="en">🚀 It makes YouTube videos load super fast without buffering!</span><span class="zh">🚀 它能让动画片加载得超级快，再也不用卡顿缓冲！</span></li>
+        </ul>
+      </div>
+
+      <div class="image-slider-container">
+        <img src="images/100.jpg" alt="Compressed Image" class="image-low-res">
+        <img src="images/100.jpg" alt="Original Image" class="image-high-res" id="slider-high-res">
+        <input type="range" min="0" max="100" value="50" class="slider-control" id="compression-slider">
+        <div class="slider-label label-left"><span class="en">Highly Compressed (Lossy)</span><span class="zh">高压缩率 (有损)</span></div>
+        <div class="slider-label label-right"><span class="en">Original 4K Quality</span><span class="zh">原始 4K 画质</span></div>
+      </div>
+
+      <h3 class="en">Interactive Mini-Quiz</h3>
+      <h3 class="zh">互动小测验</h3>
+      <div class="quiz-section">
+
+        <p class="pro-content" style="margin-bottom: 15px; font-size: 1.125rem;"><strong><span class="en">What is the primary goal of data compression?</span><span class="zh">数据压缩的主要目标是什么？</span></strong></p>
+        <p class="kids-content" style="margin-bottom: 15px; font-size: 1.125rem;"><strong><span class="en">Why do we use compression magic? 🪄</span><span class="zh">我们为什么要使用压缩魔法？ 🪄</span></strong></p>
+
+        <label class="quiz-option">
+          <input type="radio" name="quiz1" value="security">
+          <span class="pro-content"><span class="en">To increase data security</span><span class="zh">为了提高数据安全性</span></span>
+          <span class="kids-content"><span class="en">To hide secrets from pirates 🏴‍☠️</span><span class="zh">为了向海盗隐藏秘密 🏴‍☠️</span></span>
+        </label>
+
+        <label class="quiz-option">
+          <input type="radio" name="quiz1" value="efficiency">
+          <span class="pro-content"><span class="en">To reduce file size and improve efficiency</span><span class="zh">减小文件大小并提高传输效率</span></span>
+          <span class="kids-content"><span class="en">To make files smaller and send them faster 🚀</span><span class="zh">让文件变小并且发送得更快 🚀</span></span>
+        </label>
+
+        <button class="btn btn-primary" id="check-answer-btn" style="margin-top: 15px;">
+          <span class="en">Check Answer</span><span class="zh">提交答案</span>
+        </button>
+        <div id="quiz-feedback" style="margin-top: 15px; font-weight: 600;"></div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; margin-top: 40px;">
+        <a href="lossy.html" class="btn btn-primary">
+          <span class="en">Next: Lossy vs Lossless</span>
+          <span class="zh">下一节：有损与无损压缩</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left: 8px;">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </a>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<footer style="text-align: center; color: #7f8c8d; padding: 30px 0; font-size: 14px; margin-top: 40px; border-top: 1px solid #eee; background-color: var(--secondary-color);">
+  <p style="margin-bottom: 5px; font-weight: 500; color: #64748b;">
+    <span style="font-size: 16px;">🎮</span>
+    <strong>Learning with Games</strong> | A Frontend Web Project
+  </p>
+  <p style="color: #94a3b8;">
+    © 2026 Queen Mary University of London - Developed by Group 14
+  </p>
+</footer>
+
+<script src="learning.js"></script>
+
+</body>
+</html>

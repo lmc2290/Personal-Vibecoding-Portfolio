@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learning with Games - Lossy vs. Lossless</title>
+
+  
+  <link rel="stylesheet" href="learning.css">
+</head>
+<body>
+
+<div id="scroll-progress-bar"></div>
+
+<header class="header" id="header">
+  <nav class="nav container">
+    <a href="homepage.html" class="nav-logo">
+      <span class="logo-icon">🎮</span>
+      <span class="logo-text">Learning<span class="highlight">Games</span></span>
+    </a>
+    <div class="nav-menu" id="nav-menu">
+      <ul class="nav-list">
+        <li class="nav-item"><a href="homepage.html" class="nav-link"><span class="nav-icon">🏠</span><span class="en">Home</span><span class="zh">首页</span></a></li>
+        <li class="nav-item"><a href="learning.html" class="nav-link active"><span class="nav-icon">📚</span><span class="en">Learning</span><span class="zh">学习区</span></a></li>
+        <li class="nav-item"><a href="games.html" class="nav-link"><span class="nav-icon">🎯</span><span class="en">Games</span><span class="zh">游戏区</span></a></li>
+        <li class="nav-item"><a href="test.html" class="nav-link"><span class="nav-icon">📝</span><span class="en">Tests</span><span class="zh">测验</span></a></li>
+        <li class="nav-item"><a href="homepage.html" class="nav-link"><span class="nav-icon">👥</span><span class="en">Community</span><span class="zh">社区</span></a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<div class="container learning-container">
+
+  <div class="top-tools">
+    <div class="container" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+
+      <div class="breadcrumbs" style="margin-bottom: 0;">
+        <span class="en"><a href="homepage.html">Home</a> &gt; <a href="learning.html">Learning</a> &gt; Lossy vs. Lossless</span>
+        <span class="zh"><a href="homepage.html">首页</a> &gt; <a href="learning.html">学习区</a> &gt; 有损与无损压缩</span>
+      </div>
+
+      <div class="tools-right">
+        <button class="tool-btn" id="btn-lang-toggle">中文</button>
+
+        <div class="font-group">
+          <button class="tool-btn" id="btn-font-minus">A-</button>
+          <button class="tool-btn active" id="btn-font-normal">A</button>
+          <button class="tool-btn" id="btn-font-plus">A+</button>
+        </div>
+
+        <button class="mode-btn" id="btn-mode-toggle">👶 Kids Mode</button>
+        <button class="tool-btn" id="btn-contrast-toggle">🌙</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="main-layout" style="margin-top: 30px;">
+
+    <aside>
+      <h3 class="en">Topics</h3>
+      <h3 class="zh">课程主题</h3>
+      <ul>
+        <li><a href="learning.html"><span class="en">Introduction to Compression</span><span class="zh">1. 压缩技术简介</span></a></li>
+        <li class="active"><a href="lossy.html"><span class="en">Lossy vs. Lossless</span><span class="zh">2. 有损与无损压缩</span></a></li>
+        <li><a href="image-techniques.html"><span class="en">Image Compression Techniques</span><span class="zh">3. 图像压缩技术</span></a></li>
+        <li><a href="video.html"><span class="en">Video Compression</span><span class="zh">4. 视频压缩</span></a></li>
+        <li><a href="audio.html"><span class="en">Audio Compression</span><span class="zh">5. 音频压缩</span></a></li>
+      </ul>
+    </aside>
+
+    <main>
+
+
+      <h2 class="en">Lossy vs. Lossless Compression</h2>
+      <h2 class="zh">有损与无损压缩</h2>
+
+      <div class="pro-content">
+        <p class="en">Compression algorithms fall into two strict paradigms. <strong>Lossless compression</strong> uses algorithms like Lempel-Ziv-Welch (LZW) or Huffman coding to create an exact bit-for-bit reconstruction of the original data. This is mandatory for executables, text, and source code.</p>
+        <p class="zh">压缩算法分为两个严格的范式。<strong>无损压缩</strong>使用像 Lempel-Ziv-Welch (LZW) 或霍夫曼编码这样的算法，来创建原始数据的精确逐位重建。这对于可执行文件、文本和源代码是强制要求的。</p>
+
+        <p class="en"><strong>Lossy compression</strong> (used in JPEG, MP3, MP4) achieves exponentially higher compression ratios by permanently discarding data. It relies on mathematical transforms (like DCT) and quantization to remove high-frequency details that human sensory organs (eyes and ears) are biologically incapable of perceiving.</p>
+        <p class="zh"><strong>有损压缩</strong>（用于 JPEG、MP3、MP4）通过永久性丢弃数据来实现成倍提高的压缩率。它依赖于数学变换（如 DCT）和量化，来去除人类感觉器官（眼睛和耳朵）在生物学上无法感知的高频细节。</p>
+
+        <details class="deep-dive-box">
+          <summary>
+            <span class="en">🔬 Deep Dive: Huffman Coding</span>
+            <span class="zh">🔬 深度探索：霍夫曼编码</span>
+          </summary>
+          <div class="details-content">
+            <p class="en">Invented by David Huffman in 1952, this is a cornerstone of lossless compression. It assigns variable-length binary codes to input characters based on their frequency of occurrence. The most frequent character (e.g., 'e' in English) gets the shortest code (e.g., '0'), while rare characters get longer codes, minimizing the overall file size using a binary tree structure.</p>
+            <p class="zh">由大卫·霍夫曼于1952年发明，这是无损压缩的基石。它根据输入字符出现的频率为其分配可变长度的二进制代码。最频繁的字符（例如英语中的'e'）获得最短的代码（例如'0'），而罕见的字符获得较长的代码，从而使用二叉树结构最小化整体文件大小。</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="kids-content">
+        <p class="en">There are two ways to shrink things!</p>
+        <p class="zh">有两种方法可以缩小东西！</p>
+
+        <p class="en"><strong>Lossless (Perfect Puzzle):</strong> 🧩 Imagine taking apart a Lego castle, putting the blocks in a small box, and rebuilding it EXACTLY the same later. Nothing is lost! We use this for text and computer code.</p>
+        <p class="zh"><strong>无损（完美的拼图）：</strong> 🧩 想象一下把乐高城堡拆开，把积木放在一个小盒子里，然后又把它拼成一模一样的样子。什么都没丢！我们把它用于文本和计算机代码。</p>
+
+        <p class="en"><strong>Lossy (Quick Sketch):</strong> 🎨 Imagine drawing a quick sketch of a complicated painting. You might leave out tiny details like a single blade of grass, but it still looks like the same painting! We use this for photos and music to save lots of space.</p>
+        <p class="zh"><strong>有损（快速素描）：</strong> 🎨 想象一下画一幅复杂画作的快速素描。你可能会漏掉像一根草这样的小细节，但它看起来仍然像同一幅画！我们把它用于照片和音乐，以节省大量空间。</p>
+      </div>
+
+      <div class="lossy-demo-container">
+        <div class="demo-card">
+          <h4 class="en">1. Photo (Lossy is OK)</h4>
+          <h4 class="zh">1. 照片（有损压缩没问题）</h4>
+
+          <div class="visual-box photo-box">
+            <span class="en">Hover to Compress</span>
+            <span class="zh">鼠标悬停以压缩</span>
+          </div>
+
+          <p class="result-text en">It's a bit blurry, but still a beautiful sunset! 🌅</p>
+          <p class="result-text zh">稍微有点模糊，但依然是美丽的夕阳！ 🌅</p>
+        </div>
+
+        <div class="demo-card">
+          <h4 class="en">2. Code (Lossless is REQUIRED)</h4>
+          <h4 class="zh">2. 代码（必须无损压缩）</h4>
+
+          <div class="visual-box text-box"></div>
+
+          <p class="result-text en">Error! The code is completely broken! ❌</p>
+          <p class="result-text zh">错误！代码完全坏掉了！ ❌</p>
+        </div>
+      </div>
+
+      <h3 class="en">Interactive Mini-Quiz</h3>
+      <h3 class="zh">互动小测验</h3>
+      <div class="quiz-section">
+
+        <p class="pro-content" style="margin-bottom: 15px; font-size: 1.125rem;"><strong><span class="en">For which of the following files MUST you use Lossless compression?</span><span class="zh">下列哪种文件必须使用无损压缩？</span></strong></p>
+        <p class="kids-content" style="margin-bottom: 15px; font-size: 1.125rem;"><strong><span class="en">Which of these needs the "Perfect Puzzle" (Lossless) magic? 🧩</span><span class="zh">以下哪个需要“完美拼图”（无损）魔法？ 🧩</span></strong></p>
+
+        <label class="quiz-option">
+          <input type="radio" name="quiz1" value="efficiency">
+          <span class="pro-content"><span class="en">A compiled software executable (.exe)</span><span class="zh">编译好的软件程序 (.exe)</span></span>
+          <span class="kids-content"><span class="en">A math homework text file 📝</span><span class="zh">数学作业文本文件 📝</span></span>
+        </label>
+
+        <label class="quiz-option">
+          <input type="radio" name="quiz1" value="wrong">
+          <span class="pro-content"><span class="en">A high-resolution landscape photograph</span><span class="zh">高分辨率风景照片</span></span>
+          <span class="kids-content"><span class="en">A fun YouTube video 🎬</span><span class="zh">有趣的 YouTube 视频 🎬</span></span>
+        </label>
+
+        <button class="btn btn-primary" id="check-answer-btn" style="margin-top: 15px;">
+          <span class="en">Check Answer</span><span class="zh">提交答案</span>
+        </button>
+        <div id="quiz-feedback" style="margin-top: 15px; font-weight: 600;"></div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; margin-top: 40px;">
+        <a href="learning.html" class="btn btn-outline">
+          <span class="en">← Prev: Intro</span><span class="zh">← 上一节：简介</span>
+        </a>
+        <a href="image-techniques.html" class="btn btn-primary">
+          <span class="en">Next: Image Tech →</span><span class="zh">下一节：图像技术 →</span>
+        </a>
+      </div>
+    </main>
+  </div>
+</div>
+
+<footer style="text-align: center; color: #7f8c8d; padding: 30px 0; font-size: 14px; margin-top: 40px; border-top: 1px solid #eee; background-color: var(--secondary-color);">
+  <p style="margin-bottom: 5px; font-weight: 500; color: #64748b;">
+    <span style="font-size: 16px;">🎮</span>
+    <strong>Learning with Games</strong> | A Frontend Web Project
+  </p>
+  <p style="color: #94a3b8;">
+    © 2026 Queen Mary University of London - Developed by Group 14
+  </p>
+</footer>
+
+<script src="learning.js"></script>
+</body>
+</html>

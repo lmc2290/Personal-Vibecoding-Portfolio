@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learning Games - Digital Media Education</title>
+    <link rel="stylesheet" href="homepage.css">
+    
+</head>
+<body>
+    <!-- Header -->
+    <header class="header" id="header">
+        <nav class="nav container">
+            <a href="homepage.html" class="nav-logo">
+                <span class="logo-icon">🎮</span>
+                <span class="logo-text">Learning<span class="highlight">Games</span></span>
+            </a>
+
+            <ul class="nav-list">
+                <li class="nav-item">
+                    <a href="homepage.html" class="nav-link active">
+                        <span class="nav-icon">🏠</span>
+                        <span data-lang="home">Home</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="learning.html" class="nav-link">
+                        <span class="nav-icon">📚</span>
+                        <span data-lang="learning">Learning</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="games.html" class="nav-link">
+                        <span class="nav-icon">🎯</span>
+                        <span data-lang="games">Games</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="test.html" class="nav-link">
+                        <span class="nav-icon">📝</span>
+                        <span data-lang="tests">Tests</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="homepage.html" class="nav-link">
+                        <span class="nav-icon">👥</span>
+                        <span data-lang="community">Community</span>
+                    </a>
+                </li>
+            </ul>
+
+            <button class="mobile-menu-btn" id="mobileMenuBtn">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- 功能控制栏：语言/字体/模式切换 -->
+    <div class="top-tools">
+        <div class="breadcrumb" id="breadcrumb">
+            <span data-lang="home">Home</span>
+        </div>
+
+        <div class="community-tools-row">
+            <!-- 单个语言切换按钮 -->
+            <button class="tool-btn lang-btn" id="lang-toggle">中文</button>
+            <!-- 字体按钮改为 A- A A+ -->
+            <button class="tool-btn font-btn" id="font-minus" title="Decrease font size">A-</button>
+            <button class="tool-btn font-btn" id="font-reset" title="Reset font size">A</button>
+            <button class="tool-btn font-btn" id="font-plus" title="Increase font size">A+</button>
+            <button class="mode-btn" onclick="switchVersion()" id="modeBtn" data-lang="kids-mode">👶 Kids Mode</button>
+            <button class="dark-btn" onclick="toggleDarkMode()" id="darkBtn">🌙</button>
+        </div>
+    </div>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="hero-bg">
+                <div class="hero-overlay"></div>
+            </div>
+            <div class="hero-content container">
+                <div class="hero-text">
+                    <span class="hero-subtitle">🚀 Performance-Optimized Learning Platform</span>
+                    <h1 class="hero-title" data-lang="hero-title">Learn Digital Media <span class="highlight">Through Play</span></h1>
+                    <p class="hero-description" data-lang="hero-subtitle">
+                        Experience lightning-fast image compression, video encoding, and interactive learning. 
+                        Our platform optimizes bandwidth while preserving visual quality for seamless educational gameplay.
+                    </p>
+                    <div class="hero-buttons">
+                        <a href="learning.html" class="btn btn-primary btn-lg">
+                            <span data-lang="start-learning">Start Learning</span>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M5 12h14M12 5l7 7-7 7"/>
+                            </svg>
+                        </a>
+                        <a href="games.html" class="btn btn-outline btn-lg">
+                            <span data-lang="play-games">Play Games</span>
+                            <span class="btn-icon">🎮</span>
+                        </a>
+                    </div>
+                    
+                    <!-- Performance Metrics Banner -->
+                    <div class="performance-banner">
+                        <div class="metric">
+                            <span class="metric-value" id="loadTime">0.8s</span>
+                            <span class="metric-label">Avg Load Time</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-value" id="bandwidth">60%</span>
+                            <span class="metric-label">Bandwidth Saved</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-value" id="quality">98%</span>
+                            <span class="metric-label">Quality Preserved</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="hero-visual">
+                    <div class="hero-image-wrapper">
+                        <img src="images/game.jpg" 
+                             alt="Interactive learning game" 
+                             class="hero-image"
+                             loading="eager">
+                        <div class="hero-image-decoration"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Image Compression Demo Section -->
+        <section class="demo section" id="demo">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-subtitle">⚡ Performance Demo</span>
+                    <h2 class="section-title">See Our Compression Technology</h2>
+                    <h3 class="section-subtitle-secondary">Learn more quickly about compressing images from the game.</h3>
+                    <p class="section-description">
+                        Experience how we optimize images while maintaining visual quality. 
+                        Interactive comparison shows real-time bandwidth savings.
+                    </p>
+                </div>
+                
+                <div class="compression-demo">
+                    <div class="demo-controls">
+                        <button class="demo-btn active" data-quality="100">Original</button>
+                        <button class="demo-btn" data-quality="80">Compressed 80%</button>
+                        <button class="demo-btn" data-quality="60">Compressed 60%</button>
+                        <button class="demo-btn" data-quality="40">Compressed 40%</button>
+                    </div>
+                    
+                    <div class="demo-comparison">
+                        <div class="demo-image-container">
+                            <div class="demo-label">Original Quality (100%)</div>
+                            <div class="demo-image original">
+                                <img src="images/100.jpg" alt="Original quality" loading="lazy">
+                                <div class="image-info">
+                                    <span class="file-size">2.4 MB</span>
+                                    <span class="dimensions">1920 × 1080</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="demo-arrow">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M5 12h14M12 5l7 7-7 7"/>
+                            </svg>
+                        </div>
+                        
+                        <div class="demo-image-container">
+                            <div class="demo-label">Compressed Quality</div>
+                            <div class="demo-image compressed">
+                                <img src="images/100.jpg" alt="Compressed quality" loading="lazy">
+                                <div class="image-info">
+                                    <span class="file-size" id="optimizedSize">0.96 MB</span>
+                                    <span class="dimensions">1920 × 1080</span>
+                                    <span class="savings-badge">60% smaller</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="demo-stats">
+                        <div class="stat-card">
+                            <div class="stat-icon">📊</div>
+                            <div class="stat-content">
+                                <span class="stat-value">60%</span>
+                                <span class="stat-label">Bandwidth Reduction</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">⚡</div>
+                            <div class="stat-content">
+                                <span class="stat-value">0.3s</span>
+                                <span class="stat-label">Load Time Saved</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">🎯</div>
+                            <div class="stat-content">
+                                <span class="stat-value">98%</span>
+                                <span class="stat-label">Quality Preserved</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Video Demo Section -->
+        <section class="video-demo section" id="video-demo">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-subtitle" data-lang="video-demo">🎬 Video Tutorial</span>
+                    <h2 class="section-title" data-lang="video-title">Watch & Learn</h2>
+                    <h3 class="section-subtitle-secondary">See our platform come alive with engaging demonstration videos!</h3>
+                    <p class="section-description" data-lang="video-desc">
+                        Explore our platform through three comprehensive video tutorials. Learn how to use our learning modules, play our interactive games, and use our assessment tools effectively.
+                    </p>
+                </div>
+                
+                <div class="video-container">
+                    <!-- Video Selector -->
+                    <div class="video-selector">
+                        <button class="video-tab active" data-video="learning">📚 Learning Module</button>
+                        <button class="video-tab" data-video="games">🎮 Interactive Games</button>
+                        <button class="video-tab" data-video="tests">📝 Tests & Assessments</button>
+                    </div>
+                    
+                    <!-- Video Player -->
+                    <div class="video-player">
+                        <video id="demo-video" controls class="demo-video">
+                            <source src="videos/learning.mp4" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
+                    </div>
+                    
+                    <!-- Video Description -->
+                    <div class="video-info">
+                        <h4 id="video-title">Learning Module Introduction</h4>
+                        <p id="video-description">Discover our comprehensive learning modules covering digital media fundamentals, image compression techniques, and video encoding principles.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Feature Carousel Section -->
+        <section class="features-carousel section" id="features-carousel">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-subtitle">✨ Core Features</span>
+                    <h2 class="section-title" data-lang="features-title">Designed for Every User</h2>
+                    <h3 class="section-subtitle-secondary">Enhanced accessibility & user-friendly experience for everyone</h3>
+                    <p class="section-description" data-lang="features-desc">
+                        Experience a platform built with inclusivity in mind. Our specialized modes adapt to your preferences, making digital media learning comfortable and engaging for users of all ages and needs.
+                    </p>
+                </div>
+                
+                <div class="carousel-wrapper">
+                    <div class="carousel-container" id="carousel-container">
+                        <!-- Slide 1: Language Switch -->
+                        <div class="carousel-slide active" data-slide="1">
+                            <div class="slide-content">
+                                <div class="slide-text">
+                                    <div class="slide-icon">🌐</div>
+                                    <h3 class="slide-title" data-lang="lang-switch-title">Chinese-English Language Switch</h3>
+                                    <p class="slide-description" data-lang="lang-switch-desc">
+                                        **图片内容:** 展示中英文双语切换界面，左侧为中文界面示例，右侧为英文界面示例。**设计特点:** 采用卡片式布局，语言标识清晰醒目，支持实时预览效果。**适用场景:** 国际学生、ESL学习者、多语言家庭使用。
+                                    </p>
+                                    <ul class="slide-features">
+                                        <li>🎯 **即时切换:** 一键切换中英文，无需刷新页面</li>
+                                        <li>📖 **完整翻译:** 全站导航和内容均已翻译</li>
+                                        <li>💾 **记忆功能:** 自动保存用户语言偏好设置</li>
+                                        <li>🌍 **全球适用:** 为国际学习者提供无障碍体验</li>
+                                    </ul>
+                                </div>
+                                <div class="slide-image">
+                                    <img src="images/Chinese.jpg" alt="Chinese-English Language Switch Interface - Shows bilingual language selection panel with Chinese and English options side by side">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Slide 2: Dark Mode -->
+                        <div class="carousel-slide" data-slide="2">
+                            <div class="slide-content">
+                                <div class="slide-text">
+                                    <div class="slide-icon">🌙</div>
+                                    <h3 class="slide-title" data-lang="dark-mode-title">Dark Mode</h3>
+                                    <p class="slide-description" data-lang="dark-mode-desc">
+                                        **图片内容:** 展示深色模式界面效果，采用深蓝和紫色配色方案。**设计特点:** 精心调校的对比度，确保文字清晰可读，同时减少眼睛疲劳。**适用场景:** 夜间学习、低光环境、OLED屏幕设备用户。
+                                    </p>
+                                    <ul class="slide-features">
+                                        <li>👁️ **护眼设计:** 优化对比度的深色主题</li>
+                                        <li>🌙 **减少蓝光:** 保护视力，改善睡眠质量</li>
+                                        <li>🔋 **省电模式:** 延长OLED/AMOLED设备续航</li>
+                                        <li>✨ **无缝切换:** 亮色/暗色模式完美过渡</li>
+                                    </ul>
+                                </div>
+                                <div class="slide-image">
+                                    <img src="images/dark.jpg" alt="Dark Mode Interface - Shows the platform with dark theme enabled, featuring deep blue and purple color scheme with reduced eye strain">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Slide 3: Kids Mode -->
+                        <div class="carousel-slide" data-slide="3">
+                            <div class="slide-content">
+                                <div class="slide-text">
+                                    <div class="slide-icon">👶</div>
+                                    <h3 class="slide-title" data-lang="kids-mode-title">Kids Mode</h3>
+                                    <p class="slide-description" data-lang="kids-mode-desc">
+                                        **图片内容:** 展示儿童模式界面，色彩鲜艳活泼，配有卡通图标和趣味元素。**设计特点:** 超大字体、简化导航、去除复杂功能。**适用场景:** 5-12岁儿童独立学习、家长引导下的亲子学习。
+                                    </p>
+                                    <ul class="slide-features">
+                                        <li>🌈 **鲜艳配色:** 儿童喜爱的明亮色彩设计</li>
+                                        <li>📚 **超大字体:** 易于儿童阅读的字体大小</li>
+                                        <li>🎯 **简化界面:** 减少干扰，专注核心功能</li>
+                                        <li>⭐ **趣味反馈:** 有趣的音效和视觉反馈</li>
+                                    </ul>
+                                </div>
+                                <div class="slide-image">
+                                    <img src="images/kids.jpg" alt="Kids Mode Interface - Colorful and playful design with large fonts, cartoon icons, and simplified navigation for children aged 5-12">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Slide 4: Font Scaling -->
+                        <div class="carousel-slide" data-slide="4">
+                            <div class="slide-content">
+                                <div class="slide-text">
+                                    <div class="slide-icon">🔤</div>
+                                    <h3 class="slide-title" data-lang="font-scaling-title">Font Scaling</h3>
+                                    <p class="slide-description" data-lang="font-scaling-desc">
+                                        **图片内容:** 展示字体缩放功能，对比显示小、中、大三种字体大小。**设计特点:** 实时预览字体效果，布局自动适配。**适用场景:** 视障用户、老年人阅读、长时间学习需要调整字体大小的用户。
+                                    </p>
+                                    <ul class="slide-features">
+                                        <li>📐 **三档调节:** 小、中、大三种预设字体大小</li>
+                                        <li>🎨 **布局稳定:** 切换字体大小不破坏页面布局</li>
+                                        <li>💾 **自动保存:** 记住用户的字体偏好设置</li>
+                                        <li>♿ **无障碍支持:** 为视障用户提供更好体验</li>
+                                    </ul>
+                                </div>
+                                <div class="slide-image">
+                                    <img src="images/bigger_font.jpg" alt="Font Scaling Feature - Demonstrates three font size options (Small, Normal, Large) with text comparison preview for better readability">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Carousel Navigation -->
+                    <div class="carousel-nav">
+                        <button class="carousel-btn prev-btn" id="prev-slide">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M15 18l-6-6 6-6"/>
+                            </svg>
+                        </button>
+                        <div class="carousel-dots" id="carousel-dots">
+                            <span class="dot active" data-dot="1"></span>
+                            <span class="dot" data-dot="2"></span>
+                            <span class="dot" data-dot="3"></span>
+                            <span class="dot" data-dot="4"></span>
+                        </div>
+                        <button class="carousel-btn next-btn" id="next-slide">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18l6-6-6-6"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section class="about section">
+            <div class="container">
+                <div class="about-content">
+                    <div class="about-text">
+                        <span class="section-subtitle" data-lang="about-title">About Our Project</span>
+                        <h2 class="section-title" data-lang="about-desc">Empowering Digital Media Education</h2>
+                        <p class="about-description">
+                            Our website is designed to help users learn about digital media concepts, 
+                            particularly image compression and video encoding, through interactive lessons 
+                            and engaging games.
+                        </p>
+                        <p class="about-description">
+                            We aim to make learning fun and accessible for students, educators, and 
+                            anyone interested in digital media. Our team has developed this platform 
+                            to enhance the educational experience.
+                        </p>
+                        <div class="about-stats">
+                            <div class="stat-item">
+                                <span class="stat-number">4+</span>
+                                <span class="stat-text">Features</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-number">100K+</span>
+                                <span class="stat-text">Users</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-number">98%</span>
+                                <span class="stat-text">Satisfaction</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="about-image">
+                        <img src="images/classroom.png" alt="About Us" loading="lazy">
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <div class="logo">
+                        <span class="logo-icon">🎮</span>
+                        <span class="logo-text">Learning with Games</span>
+                    </div>
+                    <p data-lang="footer-desc">A Frontend Web Project</p>
+                </div>
+                
+                <div class="footer-section">
+                    <h4 data-lang="quick-links">Quick Links</h4>
+                    <ul>
+                        <li><a href="homepage.html" data-lang="home">Home</a></li>
+                        <li><a href="learning.html" data-lang="learning">Learning</a></li>
+                        <li><a href="games.html" data-lang="games">Games</a></li>
+                        <li><a href="homepage.html" data-lang="community">Community</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-section">
+                    <h4 data-lang="resources">Resources</h4>
+                    <ul>
+                        <li><a href="#help-center" data-lang="help-center">Help Center</a></li>
+                        <li><a href="#documentation" data-lang="documentation">Documentation</a></li>
+                        <li><a href="#faq" data-lang="faq">FAQ</a></li>
+                        <li><a href="#contact" data-lang="contact">Contact Us</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-section">
+                    <h4 data-lang="newsletter">Newsletter</h4>
+                    <p data-lang="subscribe-desc">Subscribe to get updates.</p>
+                    <div class="newsletter-form">
+                        <input type="email" placeholder="Enter your email" data-lang="email-placeholder">
+                        <button data-lang="subscribe">Subscribe</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <p data-lang="copyright">© 2026 Queen Mary University of London - Developed by Group 14</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Help Center Modal -->
+    <div id="help-center" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Help Center</h2>
+            <p>Welcome to our Help Center! Here you can find answers to frequently asked questions, documentation, and contact information.</p>
+            <div class="help-links">
+                <a href="#faq">📋 FAQ - Frequently Asked Questions</a>
+                <a href="#documentation">📚 Project Documentation</a>
+                <a href="#contact">📧 Contact Us</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- FAQ Modal -->
+    <div id="faq" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>FAQ - EBU6305 G14 Digital Media Learning Platform</h2>
+            
+            <h3>General Questions</h3>
+            <div class="faq-item">
+                <strong>Q1: What is this platform?</strong>
+                <p>A1: This is an interactive educational website developed by Group 14 of EBU6305 at Queen Mary University of London. It provides gamified learning contents about digital media, image compression and video encoding fundamentals.</p>
+            </div>
+            <div class="faq-item">
+                <strong>Q2: Who is this platform for?</strong>
+                <p>A2: It is designed for university students, educators, and anyone who wants to learn basic concepts of image compression, video coding and web media performance optimisation.</p>
+            </div>
+            <div class="faq-item">
+                <strong>Q3: Is registration or login required?</strong>
+                <p>A3: No login or personal registration is required. Users can access all contents directly via a web browser.</p>
+            </div>
+            <div class="faq-item">
+                <strong>Q4: Is the platform free to use?</strong>
+                <p>A4: Yes, all learning modules and interactive games are completely free for educational purposes.</p>
+            </div>
+            
+            <h3>Usage & Access</h3>
+            <div class="faq-item">
+                <strong>Q5: Which devices and browsers are supported?</strong>
+                <p>A5: The platform supports all modern desktop and mobile browsers, and is compatible with PCs, tablets and smartphones with responsive layout.</p>
+            </div>
+            <div class="faq-item">
+                <strong>Q6: Do I need to install any software?</strong>
+                <p>A6: No additional software or plugin installation is needed. You only need a standard web browser to visit and use the platform.</p>
+            </div>
+            
+            <h3>Function & Learning Content</h3>
+            <div class="faq-item">
+                <strong>Q7: What knowledge can I learn from this website?</strong>
+                <p>A7: Users can learn core concepts including image compression, video encoding, bandwidth saving, media loading optimisation and visual quality preservation.</p>
+            </div>
+            <div class="faq-item">
+                <strong>Q8: What learning features does the platform provide?</strong>
+                <p>A8: It contains structured learning modules, interactive mini-games, real-time media comparison demos and performance data visualization.</p>
+            </div>
+            
+            <h3>Performance & Technical Questions</h3>
+            <div class="faq-item">
+                <strong>Q9: What is the platform's overall performance level?</strong>
+                <p>A9: The platform achieves fast page loading, effective bandwidth reduction and high visual quality retention, with clear optimisation data displayed on the homepage.</p>
+            </div>
+            <div class="faq-item">
+                <strong>Q10: Will using the platform collect my personal data?</strong>
+                <p>A10: The platform does not collect any private or sensitive user data. All functions run purely for academic and educational demonstration.</p>
+            </div>
+            
+            <h3>Project Background</h3>
+            <div class="faq-item">
+                <strong>Q11: Which project and team developed this website?</strong>
+                <p>A11: It is a course project of EBU6305, developed by Group 14 at Queen Mary University of London.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Documentation Modal -->
+    <div id="documentation" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Documentation - EBU6305 Group 14</h2>
+            
+            <h3>1. Project Overview</h3>
+            <p>This project is a web-based interactive learning platform developed for the EBU6305 course at Queen Mary University of London. The platform aims to help learners understand fundamental principles of digital media, image compression and video encoding through visualized introductions and gamified interactive experiences.</p>
+            <p>The website adopts lightweight web design and media optimisation strategies, balancing fast loading speed, bandwidth efficiency and visual quality retention, providing a friendly self-learning environment for students and educators.</p>
+            
+            <h3>2. Core Features</h3>
+            <ul>
+                <li>Gamified learning for digital media and compression concepts</li>
+                <li>Visual comparison of original and compressed media files</li>
+                <li>Clear performance and optimisation data display</li>
+                <li>Multiple independent learning modules and interactive games</li>
+                <li>Fully responsive web layout for desktop and mobile access</li>
+                <li>No login required, instant access for all users</li>
+            </ul>
+            
+            <h3>3. Target Audience</h3>
+            <ul>
+                <li>Undergraduate and postgraduate students majoring in media, computer science and engineering</li>
+                <li>Academic teachers needing teaching demonstration resources</li>
+                <li>Self-learners interested in image compression, video coding and web performance optimisation</li>
+            </ul>
+            
+            <h3>4. Technical Design Highlights</h3>
+            <ul>
+                <li>Optimised web resource loading mechanism</li>
+                <li>Integrated media compression demonstration modules</li>
+                <li>Lightweight front-end framework for smooth user experience</li>
+                <li>Responsive design adapting to different screen sizes</li>
+                <li>Static web deployment with stable and fast access</li>
+            </ul>
+            
+            <h3>5. Content Structure</h3>
+            <ul>
+                <li>Homepage: Project introduction, performance overview and entry navigation</li>
+                <li>Learning Modules: Systematic knowledge explanation of digital media basics</li>
+                <li>Interactive Games: Game-based exercises to strengthen understanding</li>
+                <li>Demo Section: Real-effect comparison of image compression and media optimisation</li>
+            </ul>
+            
+            <h3>6. User Guide</h3>
+            <ol>
+                <li>Open the project homepage link in any modern browser.</li>
+                <li>Browse the project introduction and performance overview on the homepage.</li>
+                <li>Enter different learning modules to study theoretical knowledge.</li>
+                <li>Participate in interactive games to consolidate related concepts.</li>
+                <li>View media compression demos to observe the effect of optimisation.</li>
+            </ol>
+            
+            <h3>7. Privacy & Usage Statement</h3>
+            <p>This platform is built only for academic course project demonstration and educational use. It does not collect any user personal information, browsing records or private data. All contents are non-commercial and free for academic learning.</p>
+            
+            <h3>8. Project Attribution</h3>
+            <p>Course: EBU6305<br>Group: Group 14<br>Institution: Queen Mary University of London<br>Project Type: Educational Interactive Web Platform</p>
+        </div>
+    </div>
+
+    <!-- Contact Modal -->
+    <div id="contact" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Contact Us</h2>
+            <p>If you have any questions or feedback, please feel free to contact our team:</p>
+            <div class="contact-info">
+                <p>📧 Email: demo@example.invalid</p>
+                <p>🏛️ Institution: Queen Mary University of London</p>
+                <p>📚 Course: EBU6305 - Digital Media</p>
+                <p>👥 Group: Group 14</p>
+            </div>
+            <form class="contact-form">
+                <input type="text" placeholder="Your Name" required>
+                <input type="email" placeholder="Your Email" required>
+                <textarea placeholder="Your Message" required></textarea>
+                <button type="submit">Send Message</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="homepage.js"></script>
+</body>
+</html>

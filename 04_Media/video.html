@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learning with Games - Video Compression</title>
+
+    
+    <link rel="stylesheet" href="learning.css">
+</head>
+<body>
+
+<div id="scroll-progress-bar"></div>
+
+<header class="header" id="header">
+    <nav class="nav container">
+        <a href="homepage.html" class="nav-logo">
+            <span class="logo-icon">🎮</span>
+            <span class="logo-text">Learning<span class="highlight">Games</span></span>
+        </a>
+        <div class="nav-menu" id="nav-menu">
+            <ul class="nav-list">
+                <li class="nav-item"><a href="homepage.html" class="nav-link"><span class="nav-icon">🏠</span><span class="en">Home</span><span class="zh">首页</span></a></li>
+                <li class="nav-item"><a href="learning.html" class="nav-link active"><span class="nav-icon">📚</span><span class="en">Learning</span><span class="zh">学习区</span></a></li>
+                <li class="nav-item"><a href="games.html" class="nav-link"><span class="nav-icon">🎯</span><span class="en">Games</span><span class="zh">游戏区</span></a></li>
+                <li class="nav-item"><a href="test.html" class="nav-link"><span class="nav-icon">📝</span><span class="en">Tests</span><span class="zh">测验</span></a></li>
+                <li class="nav-item"><a href="homepage.html" class="nav-link"><span class="nav-icon">👥</span><span class="en">Community</span><span class="zh">社区</span></a></li>
+            </ul>
+        </div>
+    </nav>
+</header>
+
+<div class="container learning-container">
+
+    <div class="top-tools">
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+
+            <div class="breadcrumbs" style="margin-bottom: 0;">
+                <span class="en"><a href="homepage.html">Home</a> &gt; <a href="learning.html">Learning</a> &gt; Video Compression</span>
+                <span class="zh"><a href="homepage.html">首页</a> &gt; <a href="learning.html">学习区</a> &gt; 视频压缩</span>
+            </div>
+
+            <div class="tools-right">
+                <button class="tool-btn" id="btn-lang-toggle">中文</button>
+
+                <div class="font-group">
+                    <button class="tool-btn" id="btn-font-minus">A-</button>
+                    <button class="tool-btn active" id="btn-font-normal">A</button>
+                    <button class="tool-btn" id="btn-font-plus">A+</button>
+                </div>
+
+                <button class="mode-btn" id="btn-mode-toggle">👶 Kids Mode</button>
+                <button class="tool-btn" id="btn-contrast-toggle">🌙</button>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="main-layout" style="margin-top: 30px;">
+
+        <aside>
+            <h3 class="en">Topics</h3>
+            <h3 class="zh">课程主题</h3>
+            <ul>
+                <li><a href="learning.html"><span class="en">Introduction to Compression</span><span class="zh">1. 压缩技术简介</span></a></li>
+                <li><a href="lossy.html"><span class="en">Lossy vs. Lossless</span><span class="zh">2. 有损与无损压缩</span></a></li>
+                <li><a href="image-techniques.html"><span class="en">Image Compression Techniques</span><span class="zh">3. 图像压缩技术</span></a></li>
+                <li class="active"><a href="video.html"><span class="en">Video Compression</span><span class="zh">4. 视频压缩</span></a></li>
+                <li><a href="audio.html"><span class="en">Audio Compression</span><span class="zh">5. 音频压缩</span></a></li>
+            </ul>
+        </aside>
+
+        <main>
+
+            <h2 class="en">Video Compression</h2>
+            <h2 class="zh">视频压缩技术</h2>
+
+            <div class="pro-content">
+                <p class="en">Video encoding (like H.264 or HEVC) is arguably the most complex form of compression. Because video is just a rapid sequence of images, it contains massive <strong>Temporal Redundancy</strong> (data that doesn't change between frames). Encoders use <strong>Motion Estimation</strong> algorithms to track moving blocks of pixels rather than redrawing them.</p>
+                <p class="zh">视频编码（如H.264或HEVC）可以说是最复杂的压缩形式。因为视频只是一系列快速连续的图像，它包含大量的<strong>时间冗余</strong>（在帧与帧之间不改变的数据）。编码器使用<strong>运动估计</strong>算法来追踪移动的像素块，而不是重新绘制它们。</p>
+
+                <details class="deep-dive-box">
+                    <summary>
+                        <span class="en">🔬 Deep Dive: I, P, and B Frames (GOP)</span>
+                        <span class="zh">🔬 深度探索：I帧、P帧和B帧 (图像组)</span>
+                    </summary>
+                    <div class="details-content">
+                        <p class="en">Video streams are organized into a Group of Pictures (GOP). <strong>I-frames (Intra)</strong> are full images (like a JPEG). <strong>P-frames (Predicted)</strong> only store changes from the previous frame. <strong>B-frames (Bi-directional)</strong> are the most efficient: they calculate pixel movements by looking at both past AND future frames to predict the current frame's content.</p>
+                        <p class="zh">视频流被组织成一个图像组（GOP）。<strong>I帧（内编码帧）</strong>是完整的图像（就像JPEG一样）。<strong>P帧（预测帧）</strong>只存储与上一帧相比发生变化的部分。<strong>B帧（双向预测帧）</strong>是最高效的：它们通过同时参考过去和未来的帧来计算像素的运动，从而预测当前帧的内容。</p>
+                    </div>
+                </details>
+            </div>
+
+            <div class="kids-content">
+                <p class="en">Movies are just thousands of pictures playing super fast! 🎞️</p>
+                <p class="zh">电影其实就是成千上万张图片播放得超级快！🎞️</p>
+
+                <p class="en">If a video shows a bouncing ball in a room, the computer doesn't draw the room again and again for every single picture. It says: "Hey, the room isn't moving!" So it only saves the room <strong>ONCE</strong>, and then just saves the little blue ball moving around. This saves a massive amount of space! ⚽</p>
+                <p class="zh">如果视频里显示一个在房间里弹跳的球，电脑不会为每一张照片一遍又一遍地画这个房间。它会说：“嘿，房间又没动！”所以它只把房间保存<strong>一次</strong>，然后只保存那个跳来跳去的蓝色小球。这能省下超级超级多的空间！⚽</p>
+            </div>
+
+            <div class="video-demo-container" style="margin: 30px 0; text-align: center;">
+                <div class="static-background" style="background: #fef08a; height: 150px; border-radius: 12px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; border: 2px dashed #ca8a04;">
+                    <span class="en" style="color: #854d0e; font-weight: bold; z-index: 1;">Static Wall (Saved Only Once)</span>
+                    <span class="zh" style="color: #854d0e; font-weight: bold; z-index: 1;">静态墙壁（只保存一次）</span>
+                    <div class="moving-ball" style="position: absolute; width: 40px; height: 40px; background: #2563eb; border-radius: 50%; box-shadow: 0 4px 10px rgba(37,99,235,0.5); animation: ballMove 3s infinite alternate ease-in-out;"></div>
+                </div>
+                <div class="demo-caption" style="margin-top: 15px; color: var(--text-light);">
+                    <span class="en"><strong>Smart Compression:</strong> The computer only saves the blue ball's movement. It ignores the static background after the first frame!</span>
+                    <span class="zh"><strong>智能压缩：</strong> 电脑只保存蓝色小球的运动。它在第一帧之后就忽略了不变的背景！</span>
+                </div>
+            </div>
+
+            <h3 class="en">Interactive Mini-Quiz</h3>
+            <h3 class="zh">互动小测验</h3>
+            <div class="quiz-section">
+                <p class="pro-content" style="margin-bottom: 15px; font-size: 1.125rem;"><strong><span class="en">Which type of video frame looks at both past and future frames to save space?</span><span class="zh">哪种类型的视频帧会同时参考过去和未来的帧来节省空间？</span></strong></p>
+                <p class="kids-content" style="margin-bottom: 15px; font-size: 1.125rem;"><strong><span class="en">How do computers make video files smaller? 📺</span><span class="zh">电脑是怎么让视频文件变小的？ 📺</span></strong></p>
+
+                <label class="quiz-option">
+                    <input type="radio" name="quiz1" value="wrong">
+                    <span class="pro-content"><span class="en">I-frames (Intra-coded frames)</span><span class="zh">I帧（内编码帧）</span></span>
+                    <span class="kids-content"><span class="en">Making the video play super slow 🐢</span><span class="zh">让视频播放得超级慢 🐢</span></span>
+                </label>
+                <label class="quiz-option">
+                    <input type="radio" name="quiz1" value="efficiency">
+                    <span class="pro-content"><span class="en">B-frames (Bi-directional predicted frames)</span><span class="zh">B帧（双向预测帧）</span></span>
+                    <span class="kids-content"><span class="en">Only saving the parts that move (like a bouncing ball) ⚽</span><span class="zh">只保存移动的部分（比如弹跳的小球） ⚽</span></span>
+                </label>
+
+                <button class="btn btn-primary" id="check-answer-btn" style="margin-top: 15px;">
+                    <span class="en">Check Answer</span><span class="zh">提交答案</span>
+                </button>
+                <div id="quiz-feedback" style="margin-top: 15px; font-weight: 600;"></div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; margin-top: 40px;">
+                <a href="image-techniques.html" class="btn btn-outline">
+                    <span class="en">← Prev: Image Tech</span><span class="zh">← 上一节：图像技术</span>
+                </a>
+                <a href="audio.html" class="btn btn-primary">
+                    <span class="en">Next: Audio Tech →</span><span class="zh">下一节：音频技术 →</span>
+                </a>
+            </div>
+        </main>
+    </div>
+</div>
+
+<footer style="text-align: center; color: #7f8c8d; padding: 30px 0; font-size: 14px; margin-top: 40px; border-top: 1px solid #eee; background-color: var(--secondary-color);">
+    <p style="margin-bottom: 5px; font-weight: 500; color: #64748b;">
+        <span style="font-size: 16px;">🎮</span>
+        <strong>Learning with Games</strong> | A Frontend Web Project
+    </p>
+    <p style="color: #94a3b8;">
+        © 2026 Queen Mary University of London - Developed by Group 14
+    </p>
+</footer>
+
+<script src="learning.js"></script>
+
+</body>
+</html>

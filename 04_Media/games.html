@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Educational Game Platform - Games</title>
+
+    
+    <link rel="stylesheet" href="homepage.css">
+    <link rel="stylesheet" href="./css/Game_Page_v1.css">
+</head>
+<body>
+
+<header class="header" id="header">
+    <nav class="nav container">
+        <a href="homepage.html" class="nav-logo">
+            <span class="logo-icon">🎮</span>
+            <span class="logo-text">Learning<span class="highlight">Games</span></span>
+        </a>
+
+        <div class="nav-menu" id="nav-menu">
+            <ul class="nav-list">
+                <li class="nav-item">
+                    <a href="homepage.html" class="nav-link" data-i18n="nav-home">
+                        <span class="nav-icon">🏠</span> Home
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="learning.html" class="nav-link" data-i18n="nav-learning">
+                        <span class="nav-icon">📚</span> Learning
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="games.html" class="nav-link active" data-i18n="nav-games">
+                        <span class="nav-icon">🎯</span> Games
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="test.html" class="nav-link" data-i18n="nav-tests">
+                        <span class="nav-icon">📝</span> Tests
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="homepage.html" class="nav-link" data-i18n="nav-community">
+                        <span class="nav-icon">👥</span> Community
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+    </nav>
+</header>
+
+<div class="top-tools">
+    <div class="breadcrumb" id="breadcrumb">
+        <span data-i18n="bread-home">Home</span> > <span data-i18n="bread-games">Games</span> > <span id="breadcrumb-title">Compression Challenge</span>
+    </div>
+
+    <div class="community-tools-row">
+        <button class="tool-btn" onclick="switchLang()" id="langBtn">中文</button>
+        <button class="tool-btn font-btn" onclick="changeFont(-1)">A-</button>
+        <button class="tool-btn font-btn" onclick="changeFont(0)">A</button>
+        <button class="tool-btn font-btn" onclick="changeFont(1)">A+</button>
+        <button class="mode-btn" onclick="switchVersion()" id="modeBtn" data-i18n="btn-kids">👶 Kids Mode</button>
+        <button class="dark-btn" onclick="toggleDarkMode()">🌙</button>
+    </div>
+</div>
+
+<div class="container" style="margin-top: 20px;">
+    <div class="header-section" style="position: relative;">
+        <h1><span id="page-title">Compression Challenge</span> </h1>
+        <div class="game-tabs">
+            <button class="tab-btn active" onclick="switchMode('compression')" data-i18n="tab-comp">Compression Challenge</button>
+            <button class="tab-btn" onclick="switchMode('rle')" data-i18n="tab-rle">RLE Game</button>
+            <button class="tab-btn" onclick="switchMode('dct')" data-i18n="tab-dct">Advanced DCT Control</button>
+        </div>
+    </div>
+
+    <div class="main-layout">
+        <aside class="instructions-panel">
+            <h3 data-i18n="instr-title">Instructions</h3>
+            <div class="achievements-container" style="margin-top: 30px; border-top: 2px dashed #eee; padding-top: 20px;">
+                <h3 style="color: #2c3e50; margin-bottom: 15px;" data-i18n="ach-title">🏅 My Achievements</h3>
+                <div class="achievement-wall">
+                    <div class="achievement-item" id="ach-compression-boss">
+                        <div class="medal-icon">
+                            <svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z" /></svg>
+                        </div>
+                        <div class="medal-info">
+                            <strong data-i18n="ach-comp-pro">Compression Pro</strong>
+                            <span data-i18n="ach-comp-boss-desc">Beat Ultimate Boss</span>
+                        </div>
+                    </div>
+
+                    <div class="achievement-item" id="ach-rle-master">
+                        <div class="medal-icon">
+                            <svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M7,2V13H10V22L17,10H13L17,2H7Z" /></svg>
+                        </div>
+                        <div class="medal-info">
+                            <strong data-i18n="ach-rle-speed">RLE Speedster</strong>
+                            <span data-i18n="ach-rle-speed-desc">Solve RLE < 30s</span>
+                        </div>
+                    </div>
+
+                    <div class="achievement-item" id="ach-rle-hard">
+                        <div class="medal-icon">
+                            <svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M17.5,11.97C16.5,13.6 15.5,14.6 14,14.6C12.5,14.6 12,13.6 12,12.6C12,11.23 13.5,9.5 14.5,8C14.5,8 14.6,7.92 14.6,7.85C14.6,7.74 14.5,7.65 14.4,7.65C14.3,7.65 14.2,7.74 14.12,7.84C12.55,10.08 11.25,12 11.25,13.5C11.25,15.15 12.35,16.5 14,16.5C15.65,16.5 17,15.15 17,13.5C17,12.8 16.7,12.18 16.27,11.71C16.14,11.55 15.89,11.55 15.75,11.71C15.62,11.87 15.62,12.12 15.75,12.28C16.03,12.61 16.25,13.04 16.25,13.5Z" /></svg>
+                        </div>
+                        <div class="medal-info">
+                            <strong data-i18n="ach-rle-hard">Hardcore Encoder</strong>
+                            <span data-i18n="ach-rle-hard-desc">Beat RLE Hard Mode</span>
+                        </div>
+                    </div>
+
+                    <div class="achievement-item" id="ach-dct-master">
+                        <div class="medal-icon">
+                            <svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z" /></svg>
+                        </div>
+                        <div class="medal-info">
+                            <strong data-i18n="ach-dct-detective">Freq Detective</strong>
+                            <span id="dct-progress-text">Solve 5 DCT Puzzles (0/5)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="instruction-content">
+            </div>
+        </aside>
+
+        <main class="game-panel">
+            <div class="stats-bar">
+
+                <div class="stat-box">
+                    <span data-i18n="stat-time">TIME</span>
+                    <strong id="time-display">00:00</strong>
+                </div>
+                <div class="metrics-box">
+                    <div class="metrics-info">
+                        <strong data-i18n="metrics-title">Quality Metrics</strong>
+                        <p id="psnr-display">PSNR: -- dB</p>
+                        <p id="ssim-display">SSIM: --</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="game-canvas-area" id="canvas-container">
+                <div class="upload-section" id="upload-ui" style="text-align: center; padding: 20px;">
+                    <div style="font-size: 40px; margin-bottom: 10px; color: #3498db;">📥</div>
+                    <p style="font-size: 18px; font-weight: 600; color: #2c3e50; margin-bottom: 15px;" data-i18n="upload-title">Please upload an image</p>
+
+                    <label for="imageLoader" style="display: inline-block; background-color: #6366f1; color: white; padding: 10px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px; box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3); transition: transform 0.2s; margin-bottom: 8px;" data-i18n="upload-btn">
+                        📂 Choose File
+                    </label>
+
+                    <input type="file" id="imageLoader" accept="image/*" style="display: none;" onchange="document.getElementById('pro-file-name').innerText = this.files[0] ? this.files[0].name : i18nDict[currentLang]['upload-no-file']">
+
+                    <div id="pro-file-name" style="font-size: 13px; color: #94a3b8; margin-bottom: 25px;" data-i18n="upload-no-file">No file chosen</div>
+
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 8px; background: #eef2ff; border: 1px solid #c7d2fe; padding: 8px 15px; border-radius: 6px; width: fit-content; margin: 0 auto; color: #4f46e5; font-size: 13px;">
+                        <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1M12,5.19L19,8.19V11C19,15.52 16.02,19.69 12,20.93C7.98,19.69 5,15.52 5,11V8.19L12,5.19M11,15.59L7.47,12.17L8.88,10.76L11,12.76L15.59,8.17L17,9.58L11,15.59Z"/></svg>
+                        <span><b data-i18n="privacy-bold">100% Private:</b> <span data-i18n="privacy-desc">Images are processed locally in your browser. No data is stored on our servers.</span></span>
+                    </div>
+                </div>
+                <canvas id="gameCanvas"></canvas>
+
+                <div id="rle-visual-area" style="display: none; width: 100%; height: 100%; flex-direction: column; justify-content: center; align-items: center; background: #fff;">
+                    <h3 style="margin-bottom: 20px; color: #2c3e50;" data-i18n="rle-orig-data">Original Data (Uncompressed)</h3>
+                    <div id="rle-blocks-container" class="rle-blocks-container"></div>
+                </div>
+            </div>
+
+            <div class="interactive-controls" id="specific-controls">
+            </div>
+
+            <div class="progress-section">
+                <div class="progress-header">
+                    <span data-i18n="rem-size">Remaining Size</span>
+                    <span id="size-percentage">100%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-bar-fill" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <p class="feedback-text" id="feedback-msg" data-i18n="feedback-start">Upload an image to start your career!</p>
+
+        </main>
+    </div>
+</div>
+
+<footer style="text-align: center; color: #7f8c8d; padding: 20px 0; font-size: 14px; margin-top: 40px; border-top: 1px solid #eee;">
+    <p>🎮 <strong>Learning with Games</strong> | A Frontend Web Project</p>
+    <p>© 2026 Queen Mary University of London - Developed by Group 14</p>
+</footer>
+
+<script src="./js/Game_Page_v1.js"></script>
+</body>
+</html>

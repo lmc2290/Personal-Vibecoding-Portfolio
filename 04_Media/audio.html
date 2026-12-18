@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learning with Games - Audio Compression</title>
+
+  
+  <link rel="stylesheet" href="learning.css">
+</head>
+<body>
+
+<div id="scroll-progress-bar"></div>
+
+<header class="header" id="header">
+  <nav class="nav container">
+    <a href="homepage.html" class="nav-logo">
+      <span class="logo-icon">🎮</span>
+      <span class="logo-text">Learning<span class="highlight">Games</span></span>
+    </a>
+    <div class="nav-menu" id="nav-menu">
+      <ul class="nav-list">
+        <li class="nav-item"><a href="homepage.html" class="nav-link"><span class="nav-icon">🏠</span><span class="en">Home</span><span class="zh">首页</span></a></li>
+        <li class="nav-item"><a href="learning.html" class="nav-link active"><span class="nav-icon">📚</span><span class="en">Learning</span><span class="zh">学习区</span></a></li>
+        <li class="nav-item"><a href="games.html" class="nav-link"><span class="nav-icon">🎯</span><span class="en">Games</span><span class="zh">游戏区</span></a></li>
+        <li class="nav-item"><a href="test.html" class="nav-link"><span class="nav-icon">📝</span><span class="en">Tests</span><span class="zh">测验</span></a></li>
+        <li class="nav-item"><a href="homepage.html" class="nav-link"><span class="nav-icon">👥</span><span class="en">Community</span><span class="zh">社区</span></a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<div class="container learning-container">
+
+  <div class="top-tools">
+    <div class="container" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+
+      <div class="breadcrumbs" style="margin-bottom: 0;">
+        <span class="en"><a href="homepage.html">Home</a> &gt; <a href="learning.html">Learning</a> &gt; Audio Compression</span>
+        <span class="zh"><a href="homepage.html">首页</a> &gt; <a href="learning.html">学习区</a> &gt; 音频压缩</span>
+      </div>
+
+      <div class="tools-right">
+        <button class="tool-btn" id="btn-lang-toggle">中文</button>
+
+        <div class="font-group">
+          <button class="tool-btn" id="btn-font-minus">A-</button>
+          <button class="tool-btn active" id="btn-font-normal">A</button>
+          <button class="tool-btn" id="btn-font-plus">A+</button>
+        </div>
+
+        <button class="mode-btn" id="btn-mode-toggle">👶 Kids Mode</button>
+        <button class="tool-btn" id="btn-contrast-toggle">🌙</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="main-layout" style="margin-top: 30px;">
+
+    <aside>
+      <h3 class="en">Topics</h3>
+      <h3 class="zh">课程主题</h3>
+      <ul>
+        <li><a href="learning.html"><span class="en">Introduction to Compression</span><span class="zh">1. 压缩技术简介</span></a></li>
+        <li><a href="lossy.html"><span class="en">Lossy vs. Lossless</span><span class="zh">2. 有损与无损压缩</span></a></li>
+        <li><a href="image-techniques.html"><span class="en">Image Compression Techniques</span><span class="zh">3. 图像压缩技术</span></a></li>
+        <li><a href="video.html"><span class="en">Video Compression</span><span class="zh">4. 视频压缩</span></a></li>
+        <li class="active"><a href="audio.html"><span class="en">Audio Compression</span><span class="zh">5. 音频压缩</span></a></li>
+      </ul>
+    </aside>
+
+    <main>
+
+      <h2 class="en">Audio Compression</h2>
+      <h2 class="zh">音频压缩</h2>
+
+      <div class="pro-content">
+        <p class="en">Audio compression, particularly formats like MP3, utilizes a biological phenomenon called "Psychoacoustics".</p>
+        <p class="zh">音频压缩（尤其是像 MP3 这样的格式）利用了一种称为“心理声学”的生物学现象。</p>
+
+        <p class="en">The human ear cannot hear certain extremely high or low frequencies. Additionally, if a loud sound (like a drum beat) plays at the exact same time as a quiet sound (like a whisper), our ears only perceive the drum. The compression algorithm simply deletes the whisper and the inaudible frequencies, reducing file size dramatically without the listener noticing.</p>
+        <p class="zh">人耳无法听到某些极高或极低的频率。此外，如果一个巨大的声音（如敲击架子鼓）与一个微弱的声音（如耳语）同时发生，我们的耳朵只能感知到鼓声。压缩算法直接删除了耳语和听不见的频率，在听众毫无察觉的情况下大幅减小了文件大小。</p>
+      </div>
+
+      <div class="kids-content">
+        <p class="en">Computers trick our ears to save space! 🎧</p>
+        <p class="zh">电脑通过欺骗我们的耳朵来节省空间！ 🎧</p>
+
+        <p class="en">Imagine a giant drum banging right next to someone whispering. You wouldn't hear the whisper at all! The computer knows this, so it literally <strong>deletes the whisper</strong> from the song file. Because you couldn't hear it anyway, the song sounds exactly the same to you, but the file is much smaller!</p>
+        <p class="zh">想象一下，在一个巨大的鼓声旁边有人在窃窃私语。你根本听不到那个耳语！电脑知道这一点，所以它干脆从歌曲文件中<strong>删除了那个耳语</strong>。因为反正你也听不见，所以这首歌听起来完全一样，但文件却变小了很多！</p>
+      </div>
+
+      <div class="audio-demo-container" style="margin: 30px 0; padding: 20px; background: #2c3e50; border-radius: 12px; text-align: center;">
+        <div class="audio-bars" style="display: flex; justify-content: center; gap: 8px; height: 100px; align-items: flex-end;">
+          <div class="bar" style="width: 15px; background: #3498db; border-radius: 4px; animation: bounce 1s infinite alternate;"></div>
+          <div class="bar" style="width: 15px; background: #3498db; border-radius: 4px; animation: bounce 1.2s infinite alternate;"></div>
+          <div class="bar" style="width: 15px; background: #3498db; border-radius: 4px; animation: bounce 0.8s infinite alternate;"></div>
+          <div class="bar" style="width: 15px; background: #e74c3c; border-radius: 4px; animation: bounce 1.5s infinite alternate; filter: brightness(0.5);"></div>
+          <div class="bar" style="width: 15px; background: #3498db; border-radius: 4px; animation: bounce 1.1s infinite alternate;"></div>
+        </div>
+        <div class="demo-caption" style="color: white; margin-top: 20px; font-size: 14px;">
+          <span class="en"><strong>Smart Compression:</strong> The computer finds "hidden" quiet sounds (red bar) and deletes them to save space!</span>
+          <span class="zh"><strong>智能压缩：</strong> 电脑找出“隐藏”的微弱声音（红色方块）并将它们删除以节省空间！</span>
+        </div>
+      </div>
+
+      <h3 class="en">Interactive Mini-Quiz</h3>
+      <h3 class="zh">互动小测验</h3>
+      <div class="quiz-section">
+        <p class="pro-content" style="margin-bottom: 15px; font-size: 1.125rem;"><strong><span class="en">What is auditory masking in MP3 compression?</span><span class="zh">在 MP3 压缩中，什么是听觉掩蔽效应？</span></strong></p>
+        <p class="kids-content" style="margin-bottom: 15px; font-size: 1.125rem;"><strong><span class="en">What trick does the computer use for music? 🎵</span><span class="zh">电脑在处理音乐时使用了什么把戏？ 🎵</span></strong></p>
+
+        <label class="quiz-option">
+          <input type="radio" name="quiz1" value="efficiency">
+          <span class="pro-content"><span class="en">Deleting quiet sounds that are covered up by loud sounds</span><span class="zh">删除被巨大声音掩盖的微弱声音</span></span>
+          <span class="kids-content"><span class="en">Deleting quiet whispers when a loud drum is playing 🥁</span><span class="zh">在敲击大鼓时删除微弱的耳语 🥁</span></span>
+        </label>
+        <label class="quiz-option">
+          <input type="radio" name="quiz1" value="wrong">
+          <span class="pro-content"><span class="en">Making the song play 10% faster</span><span class="zh">让歌曲播放速度加快 10%</span></span>
+          <span class="kids-content"><span class="en">Making the singers sing super fast 🏃‍♂️</span><span class="zh">让歌手唱得超级快 🏃‍♂️</span></span>
+        </label>
+
+        <button class="btn btn-primary" id="check-answer-btn" style="margin-top: 15px;">
+          <span class="en">Check Answer</span><span class="zh">提交答案</span>
+        </button>
+        <div id="quiz-feedback" style="margin-top: 15px; font-weight: bold;"></div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; margin-top: 40px;">
+        <a href="video.html" class="btn btn-outline">
+          <span class="en">← Prev: Video Tech</span><span class="zh">← 上一节：视频技术</span>
+        </a>
+        <a href="games.html" class="btn btn-primary" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none;">
+          <span class="en">🎮 Ready? Play Games!</span><span class="zh">🎮 准备好了吗？去玩游戏！</span>
+        </a>
+      </div>
+    </main>
+  </div>
+</div>
+
+<footer style="text-align: center; color: #7f8c8d; padding: 30px 0; font-size: 14px; margin-top: 40px; border-top: 1px solid #eee; background-color: var(--secondary-color);">
+  <p style="margin-bottom: 5px; font-weight: 500; color: #64748b;">
+    <span style="font-size: 16px;">🎮</span>
+    <strong>Learning with Games</strong> | A Frontend Web Project
+  </p>
+  <p style="color: #94a3b8;">
+    © 2026 Queen Mary University of London - Developed by Group 14
+  </p>
+</footer>
+
+<script src="learning.js"></script>
+
+</body>
+</html>

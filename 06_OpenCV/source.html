@@ -1,0 +1,1509 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>OpenCV · 图像拼接</title><style>body{margin:3% auto;width:92%;max-width:1060px;color:#173534;background:#f6f6f1;font:16px/1.7 "Microsoft YaHei",sans-serif}details{margin:6px 0;background:white;padding:10px 18px;border-radius:9px}summary{cursor:pointer;overflow-wrap:anywhere}a{color:teal}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 Consolas,monospace}input{padding:10px;width:90%;max-width:440px}</style><a href="../index.html">← 全部作品</a><h1>OpenCV · 图像拼接</h1><p>codes 收录 12 个实验脚本及公共读写模块。仅图像拼接附有完整输入，其他实验需要对应数据。</p><input placeholder="按文件名查找 · 13 个文件" oninput="document.querySelectorAll(&quot;details&quot;).forEach(d=>d.hidden=!d.firstChild.textContent.toLowerCase().includes(this.value.toLowerCase()))"><details><summary>codes/coursework_io.py</summary><a href="codes/coursework_io.py" download>保存源文件</a><pre>from pathlib import Path
+
+import cv2
+
+import numpy as np
+
+
+
+# 根据脚本位置找项目目录，不依赖PyCharm设置的工作目录。
+
+ROOT = Path(__file__).resolve().parent.parent
+
+INPUTS = ROOT / &#x27;inputs&#x27;
+
+RESULTS = ROOT / &#x27;results&#x27;
+
+
+
+
+
+def configure_output(exercise):
+
+    &quot;&quot;&quot;各题显式选择输出文件夹，重复运行覆盖同名结果，不产生多份副本。&quot;&quot;&quot;
+
+    global RESULTS
+
+    if exercise not in (&#x27;ex1a&#x27;,&#x27;ex1b&#x27;,&#x27;ex1c&#x27;,&#x27;ex1d&#x27;,&#x27;ex2a&#x27;,&#x27;ex2b&#x27;,&#x27;ex2c&#x27;,&#x27;ex2d&#x27;,&#x27;ex3a&#x27;,&#x27;ex3b&#x27;,&#x27;ex4a&#x27;,&#x27;ex4b&#x27;):
+
+        raise ValueError(&#x27;Unknown exercise: &#x27; + exercise)
+
+    RESULTS = ROOT / &#x27;results&#x27; / exercise
+
+    RESULTS.mkdir(parents=True, exist_ok=True)
+
+    return RESULTS
+
+
+
+
+
+
+
+def read_image(name, flags=cv2.IMREAD_COLOR):
+
+    path = INPUTS / name
+
+    if not path.is_file() or path.stat().st_size == 0:
+
+        raise FileNotFoundError(&#x27;Missing input: {}&#x27;.format(path))
+
+    # 先读字节再解码，避免中文路径导致直接读取失败；flags=0时读灰度图。
+
+    image = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), flags)
+
+    if image is None:
+
+        raise ValueError(&#x27;Cannot decode image: {}&#x27;.format(path))
+
+    return image
+
+
+
+
+
+def save_image(name, image):
+
+    path = RESULTS / name
+
+    ok, data = cv2.imencode(path.suffix, image)
+
+    if not ok:
+
+        raise IOError(&#x27;Cannot encode {}&#x27;.format(path))
+
+    data.tofile(str(path))
+
+
+
+
+
+def read_video(name=&#x27;ebu6506_hand.mp4&#x27;):
+
+    path = INPUTS / name
+
+    if not path.is_file() or path.stat().st_size == 0:
+
+        raise FileNotFoundError(&#x27;Missing real video: {} (.txt is only a placeholder)&#x27;.format(path))
+
+    cap = cv2.VideoCapture(str(path))
+
+    frames = []
+
+    try:
+
+        # 90帧按30 fps写出，对应3秒；只截取源视频前90帧，不做帧率重采样。
+
+        for _ in range(90):
+
+            ok, frame = cap.read()
+
+            if not ok:
+
+                raise ValueError(&#x27;Video must contain at least 90 readable frames&#x27;)
+
+            # OpenCV的尺寸参数是(宽, 高)，数组shape的前两维则是(高, 宽)。
+
+            frames.append(cv2.resize(frame, (360, 640)))
+
+    finally:
+
+        cap.release()
+
+    return frames
+
+
+
+
+
+def save_video(name, frames):
+
+    h, w = frames[0].shape[:2]
+
+    out = cv2.VideoWriter(str(RESULTS / name), cv2.VideoWriter_fourcc(*&#x27;mp4v&#x27;), 30, (w, h))
+
+    if not out.isOpened():
+
+        raise IOError(&#x27;Cannot open video writer: {}&#x27;.format(name))
+
+    try:
+
+        for frame in frames:
+
+            out.write(frame)
+
+    finally:
+
+        # 释放writer时才会完成视频封装，之后才能正确读取并截图。
+
+        out.release()
+
+
+
+
+
+# 截图函数由ex1a、ex1b、ex3a的主程序明确调用。
+
+def export_video_results(name, prefix, frame_numbers):
+
+    &quot;&quot;&quot;从已经写好的输出视频提取指定帧，只保存单帧PNG，不额外生成拼图。&quot;&quot;&quot;
+
+    requested = tuple(frame_numbers)
+
+    if not requested or any(n &lt; 1 for n in requested):
+
+        raise ValueError(&#x27;Frame numbers must be positive and one-based&#x27;)
+
+    capture = cv2.VideoCapture(str(RESULTS / name))
+
+    saved = []
+
+    try:
+
+        # 顺序读取避免压缩视频随机定位导致帧号偏差。
+
+        for number in range(1, max(requested) + 1):
+
+            ok, frame = capture.read()
+
+            if not ok:
+
+                raise ValueError(&#x27;Cannot read frame {} from {}&#x27;.format(number, name))
+
+            if number in requested:
+
+                filename = &#x27;{}_frame_{:03d}.png&#x27;.format(prefix, number)
+
+                save_image(filename, frame)
+
+                saved.append(filename)
+
+    finally:
+
+        capture.release()
+
+    print(&#x27;Saved screenshots in {}: {}&#x27;.format(RESULTS, &#x27;, &#x27;.join(saved)))
+
+</pre></details><details><summary>codes/ex1a.py</summary><a href="codes/ex1a.py" download>保存源文件</a><pre>import cv2
+
+from coursework_io import read_video, save_video, export_video_results
+
+
+
+from coursework_io import configure_output
+
+OUTPUT_DIR = configure_output(&#x27;ex1a&#x27;)
+
+
+
+
+
+def convert_frames(frames):
+
+    result = []
+
+    for index, frame in enumerate(frames):
+
+        # 复制后再改通道，避免同时修改输入列表中的原始帧。
+
+        frame = frame.copy()
+
+        # OpenCV通道顺序为B、G、R；index从0开始，所以index=30对应第31帧。
+
+        if 30 &lt;= index &lt; 50:
+
+            frame[:, :, [0, 2]] = 0  # B和R清零，只保留G；这不是灰度转换。
+
+        elif 50 &lt;= index &lt; 70:
+
+            frame[:, :, [0, 1]] = 0  # 只保留R。
+
+        elif 70 &lt;= index &lt; 90:
+
+            frame[:, :, [1, 2]] = 0  # 只保留B。
+
+        result.append(frame)
+
+    return result
+
+
+
+
+
+if __name__ == &#x27;__main__&#x27;:
+
+    save_video(&#x27;ex1_a_hand_rgbtest.mp4&#x27;, convert_frames(read_video()))
+
+
+
+    # 帧号从1开始，与报告表格一致。
+
+    export_video_results(&#x27;ex1_a_hand_rgbtest.mp4&#x27;, &#x27;ex1a&#x27;, [1, 21, 31, 61, 90])
+
+</pre></details><details><summary>codes/ex1b.py</summary><a href="codes/ex1b.py" download>保存源文件</a><pre>import cv2
+
+from coursework_io import read_image, read_video, save_video, export_video_results
+
+
+
+from coursework_io import configure_output
+
+OUTPUT_DIR = configure_output(&#x27;ex1b&#x27;)
+
+
+
+
+
+def composite_frames(frames, name):
+
+    name = cv2.resize(name, (180, 90))
+
+    result = []
+
+    for index, frame in enumerate(frames):
+
+        frame = frame.copy()
+
+        # 第1帧index=0，故从x=0开始；y保持在底部。
+
+        x, y = 2 * index, frame.shape[0] - 90
+
+        # 只复制仍位于画面内的部分，使源图和目标切片宽度相等。
+
+        width = min(180, frame.shape[1] - x)
+
+        if width &gt; 0:
+
+            # 数组索引先行(y)后列(x)；直接覆盖像素，所以绿色背景也会保留。
+
+            frame[y:y + 90, x:x + width] = name[:, :width]
+
+        result.append(frame)
+
+    return result
+
+
+
+
+
+if __name__ == &#x27;__main__&#x27;:
+
+    save_video(&#x27;ex1_b_hand_composition.mp4&#x27;,
+
+               composite_frames(read_video(), read_image(&#x27;my_name.png&#x27;)))
+
+
+
+    # 从已保存的视频提取指定帧，保证截图与视频内容一致。
+
+    export_video_results(&#x27;ex1_b_hand_composition.mp4&#x27;, &#x27;ex1b&#x27;, [1, 21, 31, 61, 90])
+
+</pre></details><details><summary>codes/ex1c.py</summary><a href="codes/ex1c.py" download>保存源文件</a><pre>import numpy as np
+
+import cv2
+
+from coursework_io import read_image, save_image
+
+
+
+from coursework_io import configure_output
+
+OUTPUT_DIR = configure_output(&#x27;ex1c&#x27;)
+
+
+
+
+
+def gaussian_filter_gray(image, kernel_size, sigma):
+
+    if kernel_size &lt;= 0 or kernel_size % 2 == 0 or sigma &lt;= 0:
+
+        raise ValueError(&#x27;Use a positive odd kernel size and positive sigma&#x27;)
+
+    # 奇数窗口才有唯一中心，坐标范围为[-radius, radius]。
+
+    radius = kernel_size // 2
+
+    axis = np.arange(-radius, radius + 1, dtype=np.float64)
+
+    yy, xx = np.meshgrid(axis, axis, indexing=&#x27;ij&#x27;)
+
+    # G(x,y)=exp(-(x²+y²)/(2σ²))；归一化时常数1/(2πσ²)会抵消。
+
+    # 固定窗口下，sigma越大，远离中心的像素参与程度越高。
+
+    weights = np.exp(-(xx ** 2 + yy ** 2) / (2 * sigma ** 2))
+
+    # 核权重之和为1，避免整体亮度被放大或缩小。
+
+    weights /= weights.sum()
+
+    h, w = image.shape
+
+    # 转浮点后再累加，避免uint8溢出；反射填充减少零填充造成的边缘变暗。
+
+    padded = np.pad(image.astype(np.float64), radius, mode=&#x27;reflect&#x27;)
+
+    result = np.zeros((h, w), dtype=np.float64)
+
+    for y in range(kernel_size):
+
+        for x in range(kernel_size):
+
+            # 每次切出整幅图对应的一个邻域偏移，同时更新所有像素。
+
+            result += weights[y, x] * padded[y:y + h, x:x + w]
+
+    return result
+
+
+
+
+
+im_gray = read_image(&#x27;lena.jpg&#x27;, 0)
+
+# 用整数索引做最近邻缩放；[:,None]与[None,:]广播组成二维采样网格。
+
+im_gray = im_gray[(np.arange(256) * im_gray.shape[0] // 256)[:, None],
+
+                  (np.arange(256) * im_gray.shape[1] // 256)[None, :]]
+
+
+
+result_gf1 = gaussian_filter_gray(im_gray, 5, 1.0)
+
+result_gf2 = gaussian_filter_gray(im_gray, 5, 10.0)
+
+result_gf3 = gaussian_filter_gray(im_gray, 21, 1.0)
+
+result_gf4 = gaussian_filter_gray(im_gray, 21, 10.0)
+
+
+
+result_gf1 = np.uint8(result_gf1)
+
+result_gf2 = np.uint8(result_gf2)
+
+result_gf3 = np.uint8(result_gf3)
+
+result_gf4 = np.uint8(result_gf4)
+
+
+
+save_image(&#x27;ex1c_gf_5_1.jpg&#x27;, result_gf1)
+
+save_image(&#x27;ex1c_gf_5_10.jpg&#x27;, result_gf2)
+
+save_image(&#x27;ex1c_gf_21_1.jpg&#x27;, result_gf3)
+
+save_image(&#x27;ex1c_gf_21_10.jpg&#x27;, result_gf4)
+
+</pre></details><details><summary>codes/ex1d.py</summary><a href="codes/ex1d.py" download>保存源文件</a><pre>import numpy as np
+
+import cv2
+
+from coursework_io import read_image, save_image
+
+import sys
+
+import math
+
+
+
+from coursework_io import configure_output
+
+OUTPUT_DIR = configure_output(&#x27;ex1d&#x27;)
+
+
+
+
+
+
+
+def bilateral_filter_gray(image, kernel_size, sigma_r, sigma_s):
+
+    if kernel_size &lt;= 0 or kernel_size % 2 == 0 or min(sigma_r, sigma_s) &lt;= 0:
+
+        raise ValueError(&#x27;Use a positive odd kernel size and positive sigmas&#x27;)
+
+    radius = kernel_size // 2
+
+    # uint8相减可能回绕，例如0-255不会得到-255，因此先转浮点。
+
+    source = image.astype(np.float64)
+
+    h, w = source.shape
+
+    padded = np.pad(source, radius, mode=&#x27;reflect&#x27;)
+
+    numerator = np.zeros_like(source)
+
+    denominator = np.zeros_like(source)
+
+    for y in range(kernel_size):
+
+        for x in range(kernel_size):
+
+            neighbour = padded[y:y + h, x:x + w]
+
+            # sigma_s控制空间影响范围；sigma_r控制允许混合的灰度差。
+
+            spatial = ((y - radius) ** 2 + (x - radius) ** 2) / (2 * sigma_s ** 2)
+
+            # 相邻但灰度差大的像素权重较小，因此可减少跨边缘平滑。
+
+            weight = np.exp(-spatial - (neighbour - source) ** 2 / (2 * sigma_r ** 2))
+
+            # 分子累加w*I，分母累加w；灰度权重依赖中心像素，不能共用一个分母。
+
+            numerator += weight * neighbour
+
+            denominator += weight
+
+    # 中心像素与自身距离为0、灰度差为0，权重为1，所以分母不会为0。
+
+    return numerator / denominator
+
+
+
+
+
+im_gray = read_image(&#x27;cat.png&#x27;,0)
+
+
+
+result_bf1 = bilateral_filter_gray(im_gray, 11, 30.0, 3.0)
+
+result_bf2 = bilateral_filter_gray(im_gray, 11, 30.0, 30.0)
+
+result_bf3 = bilateral_filter_gray(im_gray, 11, 100.0, 3.0)
+
+result_bf4 = bilateral_filter_gray(im_gray, 11, 100.0, 30.0)
+
+result_bf5 = bilateral_filter_gray(im_gray, 5, 100.0, 30.0)
+
+
+
+result_bf1 = np.uint8(result_bf1)
+
+result_bf2 = np.uint8(result_bf2)
+
+result_bf3 = np.uint8(result_bf3)
+
+result_bf4 = np.uint8(result_bf4)
+
+result_bf5 = np.uint8(result_bf5)
+
+
+
+
+
+save_image(&#x27;ex1d_bf_11_30_3.jpg&#x27;, result_bf1)
+
+save_image(&#x27;ex1d_bf_11_30_30.jpg&#x27;, result_bf2)
+
+save_image(&#x27;ex1d_bf_11_100_3.jpg&#x27;, result_bf3)
+
+save_image(&#x27;ex1d_bf_11_100_30.jpg&#x27;, result_bf4)
+
+save_image(&#x27;ex1d_bf_5_100_30.jpg&#x27;, result_bf5)
+
+
+
+</pre></details><details><summary>codes/ex2a.py</summary><a href="codes/ex2a.py" download>保存源文件</a><pre>import cv2
+
+import numpy as np
+
+from coursework_io import read_image, save_image
+
+
+
+from coursework_io import configure_output
+
+OUTPUT_DIR = configure_output(&#x27;ex2a&#x27;)
+
+
+
+
+
+def stitch(im1, im2, affine):
+
+    h1, w1 = im1.shape[:2]
+
+    h2, w2 = im2.shape[:2]
+
+    # 变换四个角点确定画布范围，避免warpAffine把超出原图尺寸的部分裁掉。
+
+    corners = np.float64([[0, 0], [w2, 0], [w2, h2], [0, h2]])
+
+    moved = corners @ affine[:, :2].T + affine[:, 2]
+
+    all_points = np.vstack((moved, [[0, 0], [w1, h1]]))
+
+    low = np.floor(all_points.min(axis=0)).astype(int)
+
+    high = np.ceil(all_points.max(axis=0)).astype(int)
+
+    width, height = high - low
+
+    if width * height &gt; 50000000:
+
+        raise ValueError(&#x27;Degenerate affine estimate creates an excessive canvas&#x27;)
+
+    matrix = affine.copy()
+
+    matrix[:, 2] -= low  # 把可能出现的负坐标平移到画布内部。
+
+    warped = cv2.warpAffine(im2, matrix, (int(width), int(height)))
+
+    mask2 = cv2.warpAffine(np.ones((h2, w2), np.uint8), matrix,
+
+                          (int(width), int(height)), flags=cv2.INTER_NEAREST) &gt; 0
+
+    canvas = np.zeros_like(warped)
+
+    mask1 = np.zeros((height, width), dtype=bool)
+
+    x, y = -low
+
+    canvas[y:y + h1, x:x + w1] = im1
+
+    mask1[y:y + h1, x:x + w1] = True
+
+    # 重叠区域取均值；用有效像素掩膜区分黑色像素与画布空白。
+
+    count = mask1.astype(float) + mask2.astype(float)
+
+    merged = (canvas.astype(float) + warped.astype(float)) / np.maximum(count[:, :, None], 1)
+
+    return np.clip(merged, 0, 255).astype(np.uint8)
+
+
+
+
+
+def main():
+
+    im1, im2 = read_image(&#x27;Img01.jpg&#x27;), read_image(&#x27;Img02.jpg&#x27;)
+
+    # SIFT在尺度空间寻找关键点，并以局部梯度生成128维描述子。
+
+    sift = cv2.SIFT_create()
+
+    kp1, des1 = sift.detectAndCompute(cv2.cvtColor(im1, cv2.COLOR_BGR2GRAY), None)
+
+    kp2, des2 = sift.detectAndCompute(cv2.cvtColor(im2, cv2.COLOR_BGR2GRAY), None)
+
+    if des1 is None or des2 is None:
+
+        raise ValueError(&#x27;Insufficient SIFT features&#x27;)
+
+    # 每个I1描述子找I2中欧氏距离最近的描述子；匹配中可能有错误对应。
+
+    # 为把I2拼到I1上，求变换时以I2坐标为src、I1坐标为dst。
+
+    matches = cv2.BFMatcher(cv2.NORM_L2).match(des1, des2)
+
+    src = np.float64([kp2[m.trainIdx].pt for m in matches])
+
+    dst = np.float64([kp1[m.queryIdx].pt for m in matches])
+
+    # 每一行[x,y,1]同时求解两个输出坐标的线性方程。
+
+    design = np.column_stack((src, np.ones(len(src))))
+
+    if np.linalg.matrix_rank(design) &lt; 3:
+
+        raise ValueError(&#x27;Need at least three non-collinear matches&#x27;)
+
+    # 仿射有6个参数，至少需3对不共线的对应点；最小二乘使用所有匹配。
+
+    affine_ls = np.linalg.lstsq(design, dst, rcond=None)[0].T
+
+    cv2.setRNGSeed(0)
+
+    # RANSAC反复抽样估计模型，以重投影误差&lt;=3像素判断内点，再用内点细化。
+
+    # 错配多时，RANSAC通常比对全部匹配直接最小二乘更稳健。
+
+    affine_ransac, inliers = cv2.estimateAffine2D(
+
+        src, dst, method=cv2.RANSAC, ransacReprojThreshold=3.0,
+
+        maxIters=5000, confidence=0.99, refineIters=10)
+
+    if affine_ransac is None:
+
+        raise ValueError(&#x27;RANSAC could not estimate an affine transform&#x27;)
+
+    save_image(&#x27;ex2a_stitched_noRANSAC.jpg&#x27;, stitch(im1, im2, affine_ls))
+
+    save_image(&#x27;ex2a_stitched_RANSAC.jpg&#x27;, stitch(im1, im2, affine_ransac))
+
+    print(&#x27;Matches: {}; RANSAC inliers: {}&#x27;.format(len(matches), int(inliers.sum())))
+
+
+
+
+
+if __name__ == &#x27;__main__&#x27;:
+
+    main()
+
+</pre></details><details><summary>codes/ex2b.py</summary><a href="codes/ex2b.py" download>保存源文件</a><pre>import cv2
+
+import numpy as np
+
+from coursework_io import INPUTS, read_image, save_image
+
+
+
+from coursework_io import configure_output
+
+OUTPUT_DIR = configure_output(&#x27;ex2b&#x27;)
+
+
+
+
+
+def draw_lines(image):
+
+    # Canny用梯度和非极大值抑制找边缘；弱边缘需连接到强边缘才保留。
+
+    # 50与150分别是低、高阈值。
+
+    edges = cv2.Canny(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), 50, 150)
+
+    # 霍夫投票使用rho=x*cos(theta)+y*sin(theta)，直线对应参数空间的峰值。
+
+    # rho步长1像素、theta步长1度；threshold是投票阈值。
+
+    # minLineLength限制最短线段，maxLineGap允许连接线段中的小间隙。
+
+    lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=80,
+
+                            minLineLength=50, maxLineGap=10)
+
+    result = image.copy()
+
+    if lines is not None:
+
+        for x1, y1, x2, y2 in lines[:, 0]:
+
+            cv2.line(result, (x1, y1), (x2, y2), (0, 0, 255), 2)
+
+    return result
+
+
+
+
+
+
+
+if __name__ == &#x27;__main__&#x27;:
+
+    save_image(&#x27;ex2b_building_hough.jpg&#x27;, draw_lines(read_image(&#x27;building.jpg&#x27;)))
+
+    if (INPUTS / &#x27;YOUR_OWN.jpg&#x27;).is_file():
+
+        save_image(&#x27;YOUR_OWN_hough.jpg&#x27;, draw_lines(read_image(&#x27;YOUR_OWN.jpg&#x27;)))
+
+    else:
+
+        print(&#x27;Required personal example missing: inputs/YOUR_OWN.jpg&#x27;)</pre></details><details><summary>codes/ex2c.py</summary><a href="codes/ex2c.py" download>保存源文件</a><pre>import numpy as np
+
+from coursework_io import read_image, save_image
+
+
+
+from coursework_io import configure_output
+
+OUTPUT_DIR = configure_output(&#x27;ex2c&#x27;)
+
+
+
+
+
+def matching_cost_computation(matching_cost, left_img, right_img, d_max):
+
+    # 先转浮点，防止uint8相减或平方溢出。
+
+    left, right = left_img.astype(float), right_img.astype(float)
+
+    # 8位灰度差的最大平方为255²；无效匹配不能用0，否则会被误当成完美匹配。
+
+    matching_cost.fill(255.0 ** 2)
+
+    # 已校正双目图只沿同一行搜索：左图x对应右图x-d。d_max=32表示搜索0到31。
+
+    # 例如d=3：左图第3列开始，与右图第0列开始对齐，两段宽度都为w-3。
+
+    for d in range(min(d_max, left.shape[1])):
+
+        matching_cost[:, d:, d] = (left[:, d:] - right[:, :right.shape[1] - d]) ** 2
+
+
+
+
+
+def cost_aggregation_window(aggregated_cost, matching_cost, kernel, d_max):
+
+    if kernel &lt;= 0 or kernel % 2 == 0:
+
+        raise ValueError(&#x27;Window must be positive and odd&#x27;)
+
+    radius = kernel // 2
+
+    padded = np.pad(matching_cost[:, :, :d_max], ((radius, radius), (radius, radius), (0, 0)), mode=&#x27;edge&#x27;)
+
+    # cumsum(0)沿行累加，再用cumsum(1)沿列累加，得到各视差的二维前缀和。
+
+    # 最前面补一行、一列0，使贴边窗口也能用相同公式。
+
+    integral = np.pad(padded, ((1, 0), (1, 0), (0, 0))).cumsum(0).cumsum(1)
+
+    # 窗口和 = 右下 - 右上 - 左下 + 左上；最后一项补回被重复减去的区域。
+
+    aggregated_cost[:, :, :d_max] = (integral[kernel:, kernel:] - integral[:-kernel, kernel:]
+
+                                   - integral[kernel:, :-kernel] + integral[:-kernel, :-kernel])
+
+    # x&lt;d时右图坐标为负，将该中心像素的候选代价设为无穷大。
+
+    for d in range(d_max):
+
+        aggregated_cost[:, :d, d] = np.inf
+
+
+
+
+
+def disparity_estimation(disparity, aggregated_cost, d_max):
+
+    # axis=2沿视差维选择最小代价；乘255/d_max只用于灰度显示，不改变匹配。
+
+    # 较大的窗口能抑制噪声，但也可能把物体边界两侧的代价混合。
+
+    disparity[:] = (np.argmin(aggregated_cost[:, :, :d_max], axis=2) * (255.0 / d_max)).astype(np.uint8)
+
+
+
+
+
+if __name__ == &#x27;__main__&#x27;:
+
+    left_img, right_img = read_image(&#x27;teddy_im2.png&#x27;, 0), read_image(&#x27;teddy_im6.png&#x27;, 0)
+
+    h, w = left_img.shape
+
+    d_max = 32
+
+    matching_cost = np.empty((h, w, d_max), np.float64)
+
+    matching_cost_computation(matching_cost, left_img, right_img, d_max)
+
+    for kernel_size in (3, 11):
+
+        aggregated_cost = np.empty_like(matching_cost)
+
+        disparity = np.empty((h, w), np.uint8)
+
+        cost_aggregation_window(aggregated_cost, matching_cost, kernel_size, d_max)
+
+        disparity_estimation(disparity, aggregated_cost, d_max)
+
+        save_image(&#x27;ex2c_w_{}.png&#x27;.format(kernel_size), disparity)
+
+        print(&#x27;Window {} done&#x27;.format(kernel_size))
+
+</pre></details><details><summary>codes/ex2d.py</summary><a href="codes/ex2d.py" download>保存源文件</a><pre>import numpy as np
+
+from coursework_io import read_image, save_image
+
+from ex2c import matching_cost_computation, disparity_estimation
+
+
+
+from coursework_io import configure_output
+
+OUTPUT_DIR = configure_output(&#x27;ex2d&#x27;)
+
+
+
+
+
+def cost_aggregation_adaptiveweight(aggregated_cost, matching_cost, left_img, kernel, sigma_r, sigma_s, d_max):
+
+    if kernel &lt;= 0 or kernel % 2 == 0 or min(sigma_r, sigma_s) &lt;= 0:
+
+        raise ValueError(&#x27;Use a positive odd window and positive sigmas&#x27;)
+
+    radius = kernel // 2
+
+    h, w = left_img.shape
+
+    source = left_img.astype(float)
+
+    padded_image = np.pad(source, radius, mode=&#x27;edge&#x27;)
+
+    # 代价数组形状为(h,w,d_max)，只填充空间维，不能填充视差维。
+
+    padded_cost = np.pad(matching_cost, ((radius, radius), (radius, radius), (0, 0)), mode=&#x27;edge&#x27;)
+
+    aggregated_cost.fill(0)
+
+    weight_sum = np.zeros((h, w), dtype=float)
+
+    for y in range(kernel):
+
+        for x in range(kernel):
+
+            neighbour = padded_image[y:y+h, x:x+w]
+
+            spatial = ((y-radius)**2 + (x-radius)**2) / (2 * sigma_s**2)
+
+            # 权重只由左图中心与邻居的灰度差、距离决定；跨边缘的邻居权重较小。
+
+            weight = np.exp(-spatial - (source-neighbour)**2 / (2 * sigma_r**2))
+
+            # weight从(h,w)变成(h,w,1)，与(h,w,32)相乘时，同一像素的32个视差共用该权重。
+
+            aggregated_cost[:, :, :d_max] += weight[:, :, None] * padded_cost[y:y+h, x:x+w, :d_max]
+
+            weight_sum += weight
+
+    # 每个中心像素的权重和不同，必须独立归一化。
+
+    aggregated_cost[:, :, :d_max] /= weight_sum[:, :, None]
+
+    # 不允许选择会落到右图左边界之外的视差。
+
+    for d in range(d_max):
+
+        aggregated_cost[:, :d, d] = np.inf
+
+
+
+
+
+if __name__ == &#x27;__main__&#x27;:
+
+    left_img, right_img = read_image(&#x27;teddy_im2.png&#x27;, 0), read_image(&#x27;teddy_im6.png&#x27;, 0)
+
+    h, w = left_img.shape
+
+    d_max = 32
+
+    matching_cost = np.empty((h, w, d_max), np.float64)
+
+    matching_cost_computation(matching_cost, left_img, right_img, d_max)
+
+    for kernel_size in (3, 11):
+
+        aggregated_cost = np.empty_like(matching_cost)
+
+        disparity = np.empty((h, w), np.uint8)
+
+        cost_aggregation_adaptiveweight(aggregated_cost, matching_cost, left_img, kernel_size, 100.0, 30.0, d_max)
+
+        disparity_estimation(disparity, aggregated_cost, d_max)
+
+        save_image(&#x27;ex2d_aw_{}.png&#x27;.format(kernel_size), disparity)
+
+        print(&#x27;Adaptive window {} done&#x27;.format(kernel_size))
+
+</pre></details><details><summary>codes/ex3a.py</summary><a href="codes/ex3a.py" download>保存源文件</a><pre>import argparse
+
+import json
+
+import cv2
+
+from coursework_io import INPUTS, read_video, save_video, export_video_results
+
+
+
+from coursework_io import configure_output
+
+OUTPUT_DIR = configure_output(&#x27;ex3a&#x27;)
+
+
+
+
+
+def track(frames, box):
+
+    x, y, w, h = map(int, box)
+
+    height, width = frames[0].shape[:2]
+
+    if min(x, y) &lt; 0 or min(w, h) &lt;= 0 or x+w &gt; width or y+h &gt; height:
+
+        raise ValueError(&#x27;ROI must be nonempty and inside the first 360x640 frame&#x27;)
+
+    # 白纸和黑字的色相不稳定；使用饱和度S与亮度V的二维直方图。
+
+    hsv = cv2.cvtColor(frames[0], cv2.COLOR_BGR2HSV)
+
+    # S、V各分16个区间，得到16×16直方图；区间上界256不包含在内。
+
+    channels, bins, ranges = [1, 2], [16, 16], [0, 256, 0, 256]
+
+    histogram = cv2.calcHist([hsv[y:y+h, x:x+w]], channels, None, bins, ranges)
+
+    # 缩放到0–255便于生成8位反投影图；这里不是把直方图归一化为概率和1。
+
+    cv2.normalize(histogram, histogram, 0, 255, cv2.NORM_MINMAX)
+
+    # 初始直方图在整段视频中固定；Mean-shift仅更新位置，不估计旋转和缩放。
+
+    window = (x, y, w, h)
+
+    # 最多迭代20次，或窗口移动小于设定阈值时停止。
+
+    criteria = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 20, 1)
+
+    result = []
+
+    for index, frame in enumerate(frames):
+
+        if index:
+
+            hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+
+            # 反投影把每个像素的S/V映射到初始直方图，得到与目标颜色分布的相似度。
+
+            probability = cv2.calcBackProject([hsv], channels, histogram, ranges, 1)
+
+            # 整幅反投影为0时没有可用颜色响应，保留上一帧窗口。
+
+            if probability.any():
+
+                # Mean-shift反复把窗口中心移向窗口内反投影值的加权质心。
+
+                # 只有颜色统计，没有字形/语义识别；相似颜色、遮挡或大位移可能导致漂移。
+
+                _, window = cv2.meanShift(probability, window, criteria)
+
+        x, y, w, h = window
+
+        output = frame.copy()
+
+        cv2.rectangle(output, (x, y), (x+w, y+h), (0, 0, 255), 2)
+
+        result.append(output)
+
+    return result
+
+
+
+
+
+def main():
+
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument(&#x27;--paper&#x27;, nargs=4, type=int)
+
+    parser.add_argument(&#x27;--id&#x27;, nargs=4, type=int)
+
+    args = parser.parse_args()
+
+    frames = read_video()
+
+    # 保存的是首帧初始框，不是逐帧答案；更换视频后要重新选择初始框。
+
+    config = INPUTS / &#x27;tracking_rois.json&#x27;
+
+    boxes = json.loads(config.read_text()) if config.exists() else {}
+
+    for key, supplied in [(&#x27;paper&#x27;, args.paper), (&#x27;id&#x27;, args.id)]:
+
+        if supplied is not None:
+
+            boxes[key] = supplied
+
+        elif key not in boxes:
+
+            title = &#x27;Select {} then ENTER; ESC cancels&#x27;.format(key)
+
+            boxes[key] = list(map(int, cv2.selectROI(title, frames[0], False, False)))
+
+            cv2.destroyAllWindows()
+
+        if min(boxes[key][2:]) &lt;= 0:
+
+            raise ValueError(&#x27;ROI selection cancelled&#x27;)
+
+        video_name = &#x27;ex3a_meanshift_track_{}.mp4&#x27;.format(key)
+
+        save_video(video_name, track(frames, boxes[key]))
+
+        # 两种初始框各输出一段视频和5张指定帧截图。
+
+        export_video_results(video_name, &#x27;ex3a_&#x27; + key, [1, 20, 40, 60, 90])
+
+    config.write_text(json.dumps(boxes, indent=2))
+
+
+
+
+
+if __name__ == &#x27;__main__&#x27;:
+
+    main()
+
+
+
+</pre></details><details><summary>codes/ex3b.py</summary><a href="codes/ex3b.py" download>保存源文件</a><pre>import cv2
+
+from coursework_io import INPUTS, read_image, save_image
+
+
+
+from coursework_io import configure_output
+
+OUTPUT_DIR = configure_output(&#x27;ex3b&#x27;)
+
+
+
+
+
+def detect(image):
+
+    # HOG统计局部梯度方向，并在block内归一化，描述轮廓且减弱整体亮度变化的影响。
+
+    hog = cv2.HOGDescriptor()
+
+    # 加载OpenCV已有的行人SVM权重；此处执行检测，不是在街景图片上重新训练。
+
+    hog.setSVMDetector(cv2.HOGDescriptor_getDefaultPeopleDetector())
+
+    # 多尺度扫描允许检测不同大小的行人；检测框仍可能包含误检。
+
+    # winStride是滑窗步长，padding是边缘填充，scale是图像金字塔相邻层缩放比例。
+
+    # weights是检测得分，不应直接当作校准后的概率。
+
+    rects, weights = hog.detectMultiScale(image, winStride=(8, 8), padding=(8, 8), scale=1.05)
+
+    result = image.copy()
+
+    for x, y, w, h in rects:
+
+        cv2.rectangle(result, (x, y), (x+w, y+h), (0, 255, 0), 2)
+
+    print(&#x27;Pedestrians detected: {}&#x27;.format(len(rects)))
+
+    return result
+
+
+
+
+
+if __name__ == &#x27;__main__&#x27;:
+
+    result = detect(read_image(&#x27;street_scene.jpg&#x27;))
+
+    save_image(&#x27;ex3d_pedestrian_detected.jpg&#x27;, result)  # Report filename
+
+    if (INPUTS / &#x27;YOUR_OWN.jpg&#x27;).is_file():
+
+        save_image(&#x27;YOUR_OWN_detection.jpg&#x27;, detect(read_image(&#x27;YOUR_OWN.jpg&#x27;)))
+
+    else:
+
+        print(&#x27;Personal example missing: inputs/YOUR_OWN.jpg&#x27;)
+
+</pre></details><details><summary>codes/ex4a.py</summary><a href="codes/ex4a.py" download>保存源文件</a><pre>import numpy as np
+
+from numpy.random import randn
+
+import matplotlib.pyplot as plt
+
+
+
+# Hyperparameters
+
+N      = 64    # batch size
+
+D_in   = 1000  # input dimension
+
+H      = 100   # hidden dimension
+
+D_out  = 10    # output dimension
+
+lr     = 1e-4  # learning rate
+
+num_it = 2000  # training iterations
+
+
+
+from pathlib import Path
+
+
+
+from coursework_io import configure_output
+
+OUTPUT_DIR = configure_output(&#x27;ex4a&#x27;)
+
+
+
+
+
+def activation(z, kind):
+
+    if kind == &#x27;sigmoid&#x27;:
+
+        # 截断指数输入避免exp溢出；sigmoid导数为a*(1-a)，饱和区梯度会很小。
+
+        value = 1 / (1 + np.exp(-np.clip(z, -500, 500)))
+
+        return value, value * (1 - value)
+
+    if kind == &#x27;tanh&#x27;:
+
+        value = np.tanh(z)
+
+        return value, 1 - value ** 2  # tanh导数；输出范围为[-1,1]。
+
+    if kind == &#x27;relu&#x27;:
+
+        return np.maximum(z, 0), (z &gt; 0).astype(float)  # ReLU在z=0处取导数0。
+
+    raise ValueError(&#x27;Unknown activation&#x27;)
+
+
+
+
+
+def train(x, y, hidden=H, kind=&#x27;sigmoid&#x27;, iterations=num_it, seed=0):
+
+    rng = np.random.RandomState(seed)
+
+    # 按输入维度的平方根缩放初始权重，控制初始输出量级，降低饱和或数值过大的风险。
+
+    w1 = rng.randn(x.shape[1], hidden) / np.sqrt(x.shape[1])
+
+    w2 = rng.randn(hidden, y.shape[1]) / np.sqrt(hidden)
+
+    losses = []
+
+    for _ in range(iterations):
+
+        # x:(N,D_in)，w1:(D_in,H)，h:(N,H)，w2:(H,D_out)。
+
+        # 输出层是线性的；只在隐藏层施加非线性。
+
+        h, derivative = activation(x @ w1, kind)
+
+        prediction = h @ w2
+
+        residual = prediction - y
+
+        # SSE是所有样本、所有输出维误差平方之和，没有除以样本数。
+
+        losses.append(float(np.sum(residual ** 2)))
+
+        # SSE对预测值的导数是2*(prediction-y)，通过链式法则向前一层传播。
+
+        grad_prediction = 2 * residual
+
+        # h.T@grad_prediction得到(H,D_out)；传回隐藏层后逐元素乘激活函数导数。
+
+        grad_w2 = h.T @ grad_prediction
+
+        grad_w1 = x.T @ ((grad_prediction @ w2.T) * derivative)
+
+        # 两层梯度均使用更新前的权重算好，再同步执行梯度下降。
+
+        w1 -= lr * grad_w1
+
+        w2 -= lr * grad_w2
+
+    final_prediction = activation(x @ w1, kind)[0] @ w2
+
+    losses.append(float(np.sum((final_prediction - y) ** 2)))
+
+    return np.array(losses)
+
+
+
+
+
+if __name__ == &#x27;__main__&#x27;:
+
+    results = OUTPUT_DIR
+
+    results.mkdir(exist_ok=True)
+
+    rng = np.random.RandomState(0)
+
+    # 固定随机数据用于比较优化过程；训练误差下降不等于真实分类任务的泛化能力。
+
+    x, y = rng.randn(N, D_in), rng.randn(N, D_out)
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+
+    summary = {}
+
+    for hidden, kind in [(50, &#x27;sigmoid&#x27;), (100, &#x27;sigmoid&#x27;), (200, &#x27;sigmoid&#x27;),
+
+                         (100, &#x27;tanh&#x27;), (100, &#x27;relu&#x27;)]:
+
+        losses = train(x, y, hidden, kind)
+
+        label = &#x27;H={}, {}&#x27;.format(hidden, kind)
+
+        summary[label] = {&#x27;initial_loss&#x27;: float(losses[0]), &#x27;final_loss&#x27;: float(losses[-1])}
+
+        if kind == &#x27;sigmoid&#x27;:
+
+            axes[0].semilogy(np.maximum(losses, 1e-20), label=label)
+
+        if hidden == 100:
+
+            axes[1].semilogy(np.maximum(losses, 1e-20), label=label)
+
+        print(label, summary[label])
+
+    for ax, title in zip(axes, [&#x27;Hidden dimension comparison&#x27;, &#x27;Activation comparison&#x27;]):
+
+        ax.set(xlabel=&#x27;Gradient updates&#x27;, ylabel=&#x27;Sum of squared errors&#x27;, title=title)
+
+        ax.grid(alpha=0.3)
+
+        ax.legend()
+
+    fig.tight_layout()
+
+    fig.savefig(str(results / &#x27;ex4a_loss_curves.png&#x27;), dpi=160)
+
+    plt.close(fig)
+
+
+
+</pre></details><details><summary>codes/ex4b.py</summary><a href="codes/ex4b.py" download>保存源文件</a><pre>import argparse
+
+import pickle
+
+from pathlib import Path
+
+import cv2
+
+import numpy as np
+
+from coursework_io import INPUTS, save_image
+
+
+
+from coursework_io import configure_output
+
+OUTPUT_DIR = configure_output(&#x27;ex4b&#x27;)
+
+
+
+
+
+def load_data(path):
+
+    if not path.is_file():
+
+        raise FileNotFoundError(&#x27;Place official CIFAR-10 data_batch_1 at {}.&#x27;.format(path))
+
+    with path.open(&#x27;rb&#x27;) as stream:
+
+        batch = pickle.load(stream, encoding=&#x27;bytes&#x27;)
+
+    data = batch[b&#x27;data&#x27;][:2200]
+
+    # CIFAR-10原始类别0是airplane；转成二分类后1为飞机、0为其余九类。
+
+    labels = (np.asarray(batch[b&#x27;labels&#x27;][:2200]) == 0).astype(np.int32)
+
+    if len(data) != 2200:
+
+        raise ValueError(&#x27;data_batch_1 must contain at least 2200 images&#x27;)
+
+    # 原始3072维按R、G、B三个平面存储，先恢复(N,3,32,32)，再变为(N,32,32,3)。
+
+    images = data.reshape(-1, 3, 32, 32).transpose(0, 2, 3, 1).copy()
+
+    return images, labels
+
+
+
+
+
+def features(images, kind):
+
+    if kind == &#x27;RGB&#x27;:
+
+        # RGB保留像素位置和颜色，32*32*3=3072维；除255把数值缩放到[0,1]。
+
+        return images.reshape(len(images), -1).astype(np.float32) / 255.0
+
+    # 窗口32×32，block16×16，步长8×8，cell8×8，方向分9个bin。
+
+    # 一共3×3个block，每个包含4个cell，所以HOG长度为3*3*4*9=324。
+
+    hog = cv2.HOGDescriptor((32, 32), (16, 16), (8, 8), (8, 8), 9)
+
+    return np.asarray([hog.compute(cv2.cvtColor(im, cv2.COLOR_RGB2GRAY)).ravel()
+
+                       for im in images], dtype=np.float32)
+
+
+
+
+
+def example_grid(images, labels, prediction, kind, target):
+
+    # 按预测类别选例子，不能只挑预测正确的图片；true标签用于展示误分类。
+
+    indices = np.flatnonzero(prediction == target)[:5]
+
+    canvas = np.full((155, 5 * 150, 3), 255, np.uint8)
+
+    for slot, index in enumerate(indices):
+
+        bgr = cv2.cvtColor(images[index], cv2.COLOR_RGB2BGR)
+
+        x = slot * 150
+
+        canvas[:112, x:x+112] = cv2.resize(bgr, (112, 112), interpolation=cv2.INTER_NEAREST)
+
+        cv2.putText(canvas, &#x27;#{} true={}&#x27;.format(index + 2001, labels[index]),
+
+                    (x+2, 135), cv2.FONT_HERSHEY_SIMPLEX, 0.36, (0, 0, 0), 1)
+
+    if len(indices) &lt; 5:
+
+        print(&#x27;{}: only {} test predictions for class {}; no fabricated examples&#x27;.format(kind, len(indices), target))
+
+    save_image(&#x27;ex4b_{}_{}.png&#x27;.format(kind.lower(), &#x27;airplane&#x27; if target else &#x27;not_airplane&#x27;), canvas)
+
+
+
+
+
+def main():
+
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument(&#x27;--data&#x27;, type=Path, default=INPUTS / &#x27;cifar-10-batches-py&#x27; / &#x27;data_batch_1&#x27;)
+
+    args = parser.parse_args()
+
+    cv2.setNumThreads(1)  # 限制并行数，减少重复运行的数值差异。
+
+    cv2.setRNGSeed(0)
+
+    images, labels = load_data(args.data)
+
+    y_train, y_test = labels[:2000], labels[2000:2200]
+
+    summary = {}
+
+    for kind in (&#x27;RGB&#x27;, &#x27;HOG&#x27;):
+
+        values = features(images, kind)
+
+        train, test = values[:2000], values[2000:2200]
+
+        # 均值和标准差只从训练集估计；测试集使用相同参数，避免数据泄漏。
+
+        mean, std = train.mean(axis=0), train.std(axis=0)
+
+        std[std &lt; 1e-6] = 1  # 常量特征不做缩放，避免除以接近0的数。
+
+        train = np.ascontiguousarray((train - mean) / std, dtype=np.float32)
+
+        test = np.ascontiguousarray((test - mean) / std, dtype=np.float32)
+
+        svm = cv2.ml.SVM_create()
+
+        svm.setType(cv2.ml.SVM_C_SVC)
+
+        svm.setKernel(cv2.ml.SVM_LINEAR)
+
+        # 线性SVM学习w·x+b；C越大，训练误分类的惩罚通常越重。
+
+        svm.setC(0.01)
+
+        # 飞机是少数类；n/(2*n_class)提高少数类误分类的相对代价，只使用训练标签计数。
+
+        counts = np.bincount(y_train, minlength=2)
+
+        svm.setClassWeights((len(y_train) / (2.0 * counts)).astype(np.float32))
+
+        svm.setTermCriteria((cv2.TERM_CRITERIA_MAX_ITER | cv2.TERM_CRITERIA_EPS, 10000, 1e-6))
+
+        svm.train(train, cv2.ml.ROW_SAMPLE, y_train)
+
+        prediction = svm.predict(test)[1].ravel().astype(int)
+
+        # TP为飞机判对，FP为其他类误判飞机，FN为漏掉飞机。
+
+        # precision=TP/(TP+FP)，recall=TP/(TP+FN)，accuracy=(TP+TN)/总数。
+
+        tp = int(np.sum((prediction == 1) &amp; (y_test == 1)))
+
+        tn = int(np.sum((prediction == 0) &amp; (y_test == 0)))
+
+        fp = int(np.sum((prediction == 1) &amp; (y_test == 0)))
+
+        fn = int(np.sum((prediction == 0) &amp; (y_test == 1)))
+
+        # 非飞机占多数，需同时看precision/recall，不能仅凭accuracy评价效果。
+
+        summary[kind] = {&#x27;accuracy_percent&#x27;: 100 * float(np.mean(prediction == y_test)),
+
+                         &#x27;precision&#x27;: tp / max(tp+fp, 1), &#x27;recall&#x27;: tp / max(tp+fn, 1),
+
+                         &#x27;confusion_matrix_true_rows_pred_columns&#x27;: [[tn, fp], [fn, tp]],
+
+                         &#x27;train_size&#x27;: 2000, &#x27;test_size&#x27;: 200, &#x27;C&#x27;: 0.01,
+
+                         &#x27;majority_baseline_percent&#x27;: 100 * float(np.mean(y_test == 0))}
+
+        for target in (1, 0):
+
+            example_grid(images[2000:2200], y_test, prediction, kind, target)
+
+        print(kind, summary[kind])
+
+    # 结果表只保存一张PNG；完整指标同时打印在运行窗口。
+
+    table = np.full((220, 1000, 3), 255, np.uint8)
+
+    columns = [15, 170, 430, 650]
+
+    for x, title in zip(columns, [&#x27;Feature&#x27;, &#x27;Accuracy (%)&#x27;, &#x27;Precision&#x27;, &#x27;Recall&#x27;]):
+
+        cv2.putText(table, title, (x, 42), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 2)
+
+    for row, (kind, metrics) in enumerate(summary.items()):
+
+        values = [kind, &#x27;{:.1f}&#x27;.format(metrics[&#x27;accuracy_percent&#x27;]),
+
+                  &#x27;{:.3f}&#x27;.format(metrics[&#x27;precision&#x27;]), &#x27;{:.3f}&#x27;.format(metrics[&#x27;recall&#x27;])]
+
+        for x, value in zip(columns, values):
+
+            cv2.putText(table, value, (x, 90 + row*48), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 1)
+
+    cv2.putText(table, &#x27;Airplane = positive; test images = 200; always-negative baseline = 91.5%&#x27;,
+
+                (15, 200), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1)
+
+    save_image(&#x27;ex4b_classification_results.png&#x27;, table)
+
+
+
+
+
+if __name__ == &#x27;__main__&#x27;:
+
+    main()
+
+</pre></details>

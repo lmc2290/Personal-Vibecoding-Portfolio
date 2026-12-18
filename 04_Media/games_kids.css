@@ -1,0 +1,370 @@
+/**
+ * MAGICAL COMPRESSION STYLESHEET
+ * Themes and layouts for the kids' interactive version
+ */
+
+/* ==========================================
+   1. Global Reset & Typography
+   ========================================== */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: #fff0f5;
+    color: #4a4a4a;
+    /* Uses Comic Sans for English and rounded fonts for Chinese with graceful fallbacks */
+    font-family: 'Comic Sans MS', 'Chalkboard SE', 'STYuanti-SC-Regular', 'YouYuan', sans-serif;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+/* ==========================================
+   2. Navigation Header
+   ========================================== */
+header {
+    background-color: #ff9f43;
+    padding: 15px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 0 #ee5253;
+}
+
+.logo {
+    font-size: 1.75rem; /* Converted to rem for scaling */
+    font-weight: bold;
+    color: white;
+    text-shadow: 2px 2px 0 #ee5253;
+}
+
+.back-btn {
+    background-color: white;
+    color: #ff9f43;
+    padding: 10px 20px;
+    border-radius: 20px;
+    text-decoration: none;
+    font-weight: bold;
+    border: 2px solid #ff9f43;
+    box-shadow: 0 3px 0 #ee5253;
+    transition: transform 0.1s;
+}
+
+.back-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 #ee5253;
+}
+
+/* ==========================================
+   3. Main Layout Containers
+   ========================================== */
+.container {
+    max-width: 900px;
+    margin: 40px auto;
+    text-align: center;
+}
+
+h1 {
+    font-size: 2.625rem !important;
+    color: #5f27cd;
+    margin-bottom: 10px;
+    text-shadow: 2px 2px 0px #c8d6e5;
+}
+
+p.subtitle {
+    font-size: 1.25rem !important;
+    color: #576574;
+    margin-bottom: 30px;
+}
+
+/* Main Interactive Card */
+.game-board {
+    background: white;
+    border-radius: 30px;
+    padding: 30px;
+    box-shadow: 0 10px 0 #c8d6e5;
+    border: 4px solid #5f27cd;
+}
+
+/* ==========================================
+   4. Canvas & Upload UI
+   ========================================== */
+.canvas-container {
+    width: 100%;
+    height: 400px;
+    background-color: #f1f2f6;
+    border-radius: 20px;
+    border: 4px dashed #a4b0be;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 30px;
+}
+
+canvas {
+    max-width: 100%;
+    max-height: 100%;
+    display: none;
+}
+
+.upload-ui {
+    font-size: 24px;
+    color: #a4b0be;
+    font-weight: bold;
+}
+
+.upload-ui div[data-i18n="upload-title"] { font-size: 1.5rem !important; }
+.upload-ui label { font-size: 1rem !important; }
+.upload-ui #file-name-display { font-size: 0.875rem !important; }
+
+/* ==========================================
+   5. Status Area & Mascot
+   ========================================== */
+.status-area {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-end; /* Keeps mascot standing on the floor */
+    margin-bottom: 30px;
+    background: #f8efba;
+    padding: 20px;
+    border-radius: 20px;
+    border: 3px solid #ff9f43;
+}
+
+.status-box {
+    font-size: 1.125rem !important;
+    font-weight: bold;
+    color: #ff9f43;
+}
+
+.emoji-display {
+    font-size: 60px;
+    display: block;
+    margin-top: 10px;
+}
+
+.size-badge {
+    margin-top: 25px; /* Increased spacing between mascot and badge */
+    background: #f39c12; /* Default Orange */
+    color: white;
+    padding: 5px 15px;
+    border-radius: 20px;
+    font-weight: bold;
+    font-size: 24px;
+    border: 2px solid white;
+    transition: background-color 0.3s;
+}
+
+/* Mascot Animation Container */
+.mascot-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 120px;
+}
+
+.mascot-emoji {
+    font-size: 60px;
+    display: block;
+    transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    filter: drop-shadow(0px 5px 2px rgba(0,0,0,0.2));
+}
+
+/* --- Mascot State Animations --- */
+
+/* State 1: Float (Tiny file/High compression) */
+.mascot-float {
+    animation: float 2s ease-in-out infinite;
+}
+@keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-15px) rotate(5deg); }
+}
+
+/* State 2: Bounce (Medium weight) */
+.mascot-bounce {
+    animation: bounce 1s ease infinite;
+}
+@keyframes bounce {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    50% { transform: translateY(-10px) scaleY(1.05); }
+}
+
+/* State 3: Shake (Heavier) */
+.mascot-shake {
+    animation: shake 0.5s ease-in-out infinite;
+}
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px) rotate(-5deg); }
+    75% { transform: translateX(3px) rotate(5deg); }
+}
+
+/* State 4: Crushed (Max quality/Heaviest) */
+.mascot-crushed {
+    transform: scaleY(0.6) scaleX(1.2) translateY(20px) !important;
+    animation: tremble 0.1s linear infinite;
+}
+@keyframes tremble {
+    0%, 100% { margin-left: 0; }
+    50% { margin-left: 2px; }
+}
+
+/* ==========================================
+   6. Magic Slider
+   ========================================== */
+.magic-slider-container {
+    /* Neutral Purple background to avoid red/green accessibility issues */
+    background: #6c5ce7;
+    padding: 20px;
+    border-radius: 20px;
+    color: white;
+    font-size: 1.375rem !important;
+    font-weight: bold;
+}
+
+.slider-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+/* Native Slider (Chrome/Safari/Edge) Styling */
+input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    background: transparent;
+}
+
+input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    height: 40px;
+    width: 40px;
+    border-radius: 50%;
+    background: #ff9f43;
+    cursor: pointer;
+    margin-top: -12px;
+    border: 4px solid white;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+}
+
+input[type=range]::-webkit-slider-runnable-track {
+    width: 100%;
+    height: 16px;
+    cursor: pointer;
+    background: rgba(255,255,255,0.5);
+    border-radius: 8px;
+}
+
+/* ==========================================
+   7. Top Toolbar & Tools
+   ========================================== */
+.top-tools {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    padding: 12px;
+    background: #fff;
+    box-shadow: 0 4px 0 #c8d6e5;
+    border-radius: 0 0 25px 25px;
+    max-width: 900px;
+    margin: 0 auto 10px;
+    transition: all 0.3s;
+}
+
+.tool-btn, .dark-btn {
+    padding: 8px 18px;
+    border: 2px solid #a4b0be;
+    border-radius: 20px;
+    background: white;
+    color: #2f3640;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 1rem;
+    box-shadow: 0 3px 0 #c8d6e5;
+    transition: transform 0.1s;
+}
+
+.tool-btn:active, .dark-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 #c8d6e5;
+}
+
+/* Privacy Box Typography */
+.privacy-box div[data-i18n="safe-title"] { font-size: 0.875rem !important; }
+.privacy-box div[data-i18n="safe-desc"] { font-size: 0.75rem !important; }
+
+/* ==========================================
+   8. Dark Mode (Starry Night Theme)
+   ========================================== */
+body.dark {
+    background-color: #1e1e2f; /* Deep cosmic purple */
+    color: #f1f2f6;
+}
+
+body.dark header {
+    background-color: #2c2c54;
+    box-shadow: 0 4px 0 #130f40;
+}
+
+body.dark .back-btn {
+    background-color: #40407a;
+    color: #f1f2f6;
+    border-color: #40407a;
+    box-shadow: 0 3px 0 #130f40;
+}
+
+body.dark .top-tools {
+    background: #2c2c54;
+    box-shadow: 0 4px 0 #130f40;
+}
+
+body.dark .tool-btn, body.dark .dark-btn {
+    background: #40407a;
+    color: white;
+    border-color: #130f40;
+    box-shadow: 0 3px 0 #130f40;
+}
+
+body.dark .game-board {
+    background: #2d3436;
+    border-color: #6c5ce7;
+    box-shadow: 0 10px 0 #1e272e;
+}
+
+body.dark h1 {
+    color: #feca57;
+    text-shadow: 2px 2px 0px #e17055;
+}
+
+body.dark p.subtitle {
+    color: #dfe6e9;
+}
+
+body.dark .status-area {
+    background: #636e72;
+    border-color: #fdcb6e;
+}
+
+body.dark .status-box span,
+body.dark .mascot-container span {
+    color: #f1f2f6 !important;
+}
+
+body.dark .canvas-container {
+    background-color: #1e272e;
+    border-color: #b2bec3;
+}
+
+body.dark .upload-ui div[data-i18n="upload-title"] {
+    color: #f1f2f6 !important;
+}
+
+body.dark .privacy-box {
+    background: #2d3436 !important;
+    border-color: #00b894 !important;
+}

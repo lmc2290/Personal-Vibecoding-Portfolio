@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learning with Games - Image Compression Techniques</title>
+
+  
+  <link rel="stylesheet" href="learning.css">
+</head>
+<body>
+
+<div id="scroll-progress-bar"></div>
+
+<header class="header" id="header">
+  <nav class="nav container">
+    <a href="homepage.html" class="nav-logo">
+      <span class="logo-icon">🎮</span>
+      <span class="logo-text">Learning<span class="highlight">Games</span></span>
+    </a>
+    <div class="nav-menu" id="nav-menu">
+      <ul class="nav-list">
+        <li class="nav-item"><a href="homepage.html" class="nav-link"><span class="nav-icon">🏠</span><span class="en">Home</span><span class="zh">首页</span></a></li>
+        <li class="nav-item"><a href="learning.html" class="nav-link active"><span class="nav-icon">📚</span><span class="en">Learning</span><span class="zh">学习区</span></a></li>
+        <li class="nav-item"><a href="games.html" class="nav-link"><span class="nav-icon">🎯</span><span class="en">Games</span><span class="zh">游戏区</span></a></li>
+        <li class="nav-item"><a href="test.html" class="nav-link"><span class="nav-icon">📝</span><span class="en">Tests</span><span class="zh">测验</span></a></li>
+        <li class="nav-item"><a href="homepage.html" class="nav-link"><span class="nav-icon">👥</span><span class="en">Community</span><span class="zh">社区</span></a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<div class="container learning-container">
+
+  <div class="top-tools">
+    <div class="container" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+
+      <div class="breadcrumbs" style="margin-bottom: 0;">
+        <span class="en"><a href="homepage.html">Home</a> &gt; <a href="learning.html">Learning</a> &gt; Image Compression Techniques</span>
+        <span class="zh"><a href="homepage.html">首页</a> &gt; <a href="learning.html">学习区</a> &gt; 图像压缩技术</span>
+      </div>
+
+      <div class="tools-right">
+        <button class="tool-btn" id="btn-lang-toggle">中文</button>
+
+        <div class="font-group">
+          <button class="tool-btn" id="btn-font-minus">A-</button>
+          <button class="tool-btn active" id="btn-font-normal">A</button>
+          <button class="tool-btn" id="btn-font-plus">A+</button>
+        </div>
+
+        <button class="mode-btn" id="btn-mode-toggle">👶 Kids Mode</button>
+        <button class="tool-btn" id="btn-contrast-toggle">🌙</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="main-layout" style="margin-top: 30px;">
+
+    <aside>
+      <h3 class="en">Topics</h3>
+      <h3 class="zh">课程主题</h3>
+      <ul>
+        <li><a href="learning.html"><span class="en">Introduction to Compression</span><span class="zh">1. 压缩技术简介</span></a></li>
+        <li><a href="lossy.html"><span class="en">Lossy vs. Lossless</span><span class="zh">2. 有损与无损压缩</span></a></li>
+        <li class="active"><a href="image-techniques.html"><span class="en">Image Compression Techniques</span><span class="zh">3. 图像压缩技术</span></a></li>
+        <li><a href="video.html"><span class="en">Video Compression</span><span class="zh">4. 视频压缩</span></a></li>
+        <li><a href="audio.html"><span class="en">Audio Compression</span><span class="zh">5. 音频压缩</span></a></li>
+      </ul>
+    </aside>
+
+    <main>
+
+      <h2 class="en">Image Compression Techniques</h2>
+      <h2 class="zh">图像压缩技术</h2>
+
+      <div class="pro-content">
+        <p class="en">Modern image compression formats like JPEG rely on <strong>Spatial Redundancy</strong> and human biological limitations. The first step is often <strong>Chroma Subsampling</strong> (e.g., 4:2:0 format), which discards up to 75% of color information while preserving brightness (Luma), because the human retina has far more rod cells (brightness) than cone cells (color).</p>
+        <p class="zh">像 JPEG 这样的现代图像压缩格式依赖于<strong>空间冗余</strong>和人类的生理限制。第一步通常是<strong>色度二次采样</strong>（例如 4:2:0 格式），它丢弃了高达 75% 的颜色信息，同时保留了亮度（Luma），因为人类视网膜的视杆细胞（感知亮度）远多于视锥细胞（感知颜色）。</p>
+
+        <details class="deep-dive-box">
+          <summary>
+            <span class="en">🔬 Deep Dive: Discrete Cosine Transform (DCT)</span>
+            <span class="zh">🔬 深度探索：离散余弦变换 (DCT)</span>
+          </summary>
+          <div class="details-content">
+            <p class="en">JPEG compression divides an image into 8x8 pixel blocks and applies the Discrete Cosine Transform (DCT). DCT converts the spatial pixel values into "frequency" coefficients. The algorithm then applies a <strong>Quantization Matrix</strong> to divide these coefficients, effectively rounding high-frequency details (rapid color changes) to zero. When zipped using Huffman coding, these zeros compress massively.</p>
+            <p class="zh">JPEG 压缩将图像划分为 8x8 像素块，并应用离散余弦变换 (DCT)。DCT 将空间像素值转换为“频率”系数。然后，该算法应用<strong>量化矩阵</strong>来除以这些系数，有效地将高频细节（快速的颜色变化）四舍五入为零。当使用霍夫曼编码进行压缩时，这些零会被大幅压缩。</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="kids-content">
+        <p class="en">How does a computer shrink a big photo? By grouping things! 🖼️</p>
+        <p class="zh">电脑是怎么缩小一张大照片的？通过把东西分组！🖼️</p>
+
+        <p class="en">If you take a picture of a clear blue sky, the computer doesn't color every single tiny dot one by one. Instead, it acts like a smart painter and says: "Just paint this whole top half blue!" 🖍️ It also throws away tiny color differences that our eyes can't even notice anyway.</p>
+        <p class="zh">如果你拍了一张晴朗蓝天的照片，电脑不会把每一个小点一个一个地涂上颜色。相反，它就像一个聪明的画家一样说：“把上半部分全涂成蓝色就行了！”🖍️ 它还会丢掉那些我们眼睛根本注意不到的微小颜色差异。</p>
+      </div>
+
+      <div class="spatial-demo-container">
+        <div class="image-tech-box">
+          <span class="hover-hint en">Hover to see how computer groups colors 🔍</span>
+          <span class="hover-hint zh">鼠标悬停查看电脑如何对颜色进行分组 🔍</span>
+        </div>
+        <div class="demo-caption" style="margin-top: 15px; text-align: center; color: var(--text-light);">
+          <span class="en"><strong>Smart Compression:</strong> Instead of remembering thousands of slightly different blues in the sky, it merges them into big blocks of the same color!</span>
+          <span class="zh"><strong>智能压缩：</strong> 电脑不会记住天空中成千上万种略有不同的蓝色，而是将它们合并成相同颜色的大色块！</span>
+        </div>
+      </div>
+
+      <h3 class="en">Interactive Mini-Quiz</h3>
+      <h3 class="zh">互动小测验</h3>
+      <div class="quiz-section">
+
+        <p class="pro-content" style="margin-bottom: 15px; font-size: 1.125rem;"><strong><span class="en">What is the purpose of Chroma Subsampling?</span><span class="zh">色度二次采样的目的是什么？</span></strong></p>
+        <p class="kids-content" style="margin-bottom: 15px; font-size: 1.125rem;"><strong><span class="en">How does the "Smart Painter" save time? 👨‍🎨</span><span class="zh">“聪明的画家”是如何节省时间的？ 👨‍🎨</span></strong></p>
+
+        <label class="quiz-option">
+          <input type="radio" name="quiz1" value="wrong">
+          <span class="pro-content"><span class="en">To remove the center pixels of an image</span><span class="zh">移除图像中心的像素</span></span>
+          <span class="kids-content"><span class="en">Cutting the picture in half ✂️</span><span class="zh">把图片剪成两半 ✂️</span></span>
+        </label>
+
+        <label class="quiz-option">
+          <input type="radio" name="quiz1" value="efficiency">
+          <span class="pro-content"><span class="en">To discard color data while keeping brightness intact</span><span class="zh">丢弃颜色数据，同时保持亮度完好无损</span></span>
+          <span class="kids-content"><span class="en">Saying "Paint this whole block blue" instead of dot-by-dot 🟦</span><span class="zh">说“把这一整块涂成蓝色”，而不是一个点一个点地涂 🟦</span></span>
+        </label>
+
+        <button class="btn btn-primary" id="check-answer-btn" style="margin-top: 15px;">
+          <span class="en">Check Answer</span><span class="zh">提交答案</span>
+        </button>
+        <div id="quiz-feedback" style="margin-top: 15px; font-weight: 600;"></div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; margin-top: 40px;">
+        <a href="lossy.html" class="btn btn-outline">
+          <span class="en">← Prev: Lossy/Lossless</span><span class="zh">← 上一节：有损/无损压缩</span>
+        </a>
+        <a href="video.html" class="btn btn-primary">
+          <span class="en">Next: Video Tech →</span><span class="zh">下一节：视频技术 →</span>
+        </a>
+      </div>
+    </main>
+  </div>
+</div>
+
+<footer style="text-align: center; color: #7f8c8d; padding: 30px 0; font-size: 14px; margin-top: 40px; border-top: 1px solid #eee; background-color: var(--secondary-color);">
+  <p style="margin-bottom: 5px; font-weight: 500; color: #64748b;">
+    <span style="font-size: 16px;">🎮</span>
+    <strong>Learning with Games</strong> | A Frontend Web Project
+  </p>
+  <p style="color: #94a3b8;">
+    © 2026 Queen Mary University of London - Developed by Group 14
+  </p>
+</footer>
+
+<script src="learning.js"></script>
+
+</body>
+</html>
